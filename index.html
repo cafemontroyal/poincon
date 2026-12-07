@@ -305,7 +305,7 @@ async function demander() {
 }
 async function signaler() {
   const t = $("p-detail").value.trim();
-  if (t.length < 5) return message("probleme-msg", "Écrivez ce qui ne marche pas.");
+  if (t.length < 1) return message("probleme-msg", "Écrivez ce qui ne marche pas.");
   try {
     await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
     message("probleme-msg", "Problème signalé. Merci ! Pour une urgence, textez Alexandre.", true); $("p-detail").value = "";
