@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poinçon MRE">
+<title>Poinçon — Mont Royal Express</title>
+<style>
+  :root { --vert:#1f3b2d; --vert2:#2e5a43; --creme:#f6f1e7; --encre:#1d1d1b; --gris:#6b6b66; --rouge:#a3302a; --ok:#2e7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--creme); color:var(--encre); font-size:17px; line-height:1.45; }
+  header { background:var(--vert); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; font-weight:600; letter-spacing:.3px; }
+  header button { background:none; border:1px solid rgba(255,255,255,.5); color:#fff; border-radius:8px; padding:6px 10px; font-size:14px; }
+  main { max-width:520px; margin:0 auto; padding:18px 16px 60px; }
+  .carte { background:#fff; border-radius:14px; padding:18px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size:17px; margin:0 0 12px; color:var(--vert); }
+  .nom { display:block; width:100%; text-align:left; background:#fff; border:1px solid #ddd6c8; border-radius:12px; padding:16px; margin-bottom:10px; font-size:18px; color:var(--encre); }
+  input, select, textarea { width:100%; font-size:18px; padding:12px; border:1px solid #cfc7b8; border-radius:10px; background:#fff; margin-bottom:12px; font-family:inherit; }
+  input.code { font-size:28px; letter-spacing:10px; text-align:center; }
+  .btn { display:block; width:100%; border:0; border-radius:12px; padding:16px; font-size:18px; font-weight:600; color:#fff; background:var(--vert2); }
+  .btn.gros { padding:26px; font-size:24px; }
+  .btn.sortir { background:var(--rouge); }
+  .btn[disabled] { opacity:.5; }
+  .lien { background:none; border:0; color:var(--vert2); text-decoration:underline; font-size:15px; padding:8px 0; }
+  .msg { padding:12px 14px; border-radius:10px; margin:12px 0 0; font-size:16px; }
+  .msg.ok { background:#e5f3ea; color:#1d5a37; }
+  .msg.err { background:#f8e4e2; color:#7d211c; }
+  .etat { font-size:16px; color:var(--gris); margin:0 0 14px; }
+  .etat b { color:var(--encre); }
+  .jour { margin:14px 0 6px; font-weight:600; color:var(--vert); text-transform:capitalize; }
+  .quart { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:9px; background:#f7f4ee; margin-bottom:6px; font-size:15px; }
+  .quart.moi { background:#dff0e5; font-weight:600; }
+  .quart .r { color:var(--gris); font-weight:400; }
+  .annonce { border-left:4px solid var(--vert2); padding:6px 12px; margin-bottom:10px; }
+  .annonce small { color:var(--gris); }
+  .rang { display:flex; gap:10px; } .rang > * { flex:1; }
+  label { font-size:14px; color:var(--gris); display:block; margin-bottom:4px; }
+  .cache { display:none; }
+  .aide { font-size:14px; color:var(--gris); margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mont Royal Express</h1>
+  <button id="b-changer" class="cache" onclick="changer()">Changer</button>
+</header>
+<main>
+
+  <!-- 1. Choisir son nom -->
+  <section id="v-noms" class="cache">
+    <div class="carte">
+      <h2>Qui êtes-vous ?</h2>
+      <div id="liste-noms">Chargement…</div>
+    </div>
+  </section>
+
+  <!-- 2. Code -->
+  <section id="v-code" class="cache">
+    <div class="carte">
+      <h2 id="code-titre"></h2>
+      <p id="code-explic" class="aide" style="margin-top:0"></p>
+      <input id="code1" class="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••">
+      <input id="code2" class="code cache" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="encore">
+      <button class="btn" id="b-code" onclick="validerCode()">Continuer</button>
+      <div id="code-msg"></div>
+      <button class="lien" onclick="changer()">← Ce n'est pas moi</button>
+    </div>
+  </section>
+
+  <!-- 3. Accueil -->
+  <section id="v-accueil" class="cache">
+    <div class="carte">
+      <h2 id="bonjour"></h2>
+      <p class="etat" id="etat"></p>
+      <button class="btn gros" id="b-poincon" onclick="poinconner()">Entrer</button>
+      <div id="poincon-msg"></div>
+      <p class="aide">Le poinçon se fait sur place : votre téléphone doit partager sa position.</p>
+    </div>
+
+    <div class="carte" id="c-annonces">
+      <h2>Annonces</h2>
+      <div id="annonces"></div>
+    </div>
+
+    <div class="carte">
+      <h2>Horaire</h2>
+      <div class="rang">
+        <button class="lien" onclick="semaine(-7)">← Semaine d'avant</button>
+        <button class="lien" style="text-align:right" onclick="semaine(7)">Semaine suivante →</button>
+      </div>
+      <div id="horaire"></div>
+    </div>
+
+    <div class="carte">
+      <h2>Faire une demande</h2>
+      <label for="d-type">Type</label>
+      <select id="d-type">
+        <option value="conge">Congé</option>
+        <option value="disponibilite">Changement de disponibilité</option>
+        <option value="echange">Échange de quart</option>
+        <option value="autre">Autre</option>
+      </select>
+      <div class="rang">
+        <div><label for="d-debut">Du</label><input id="d-debut" type="date"></div>
+        <div><label for="d-fin">Au</label><input id="d-fin" type="date"></div>
+      </div>
+      <label for="d-detail">Détails</label>
+      <textarea id="d-detail" rows="3" maxlength="1000" placeholder="Ex. : rendez-vous, avec qui j'échange…"></textarea>
+      <button class="btn" onclick="demander()">Envoyer à Alexandre</button>
+      <div id="demande-msg"></div>
+    </div>
+  </section>
+
+</main>
+<script>
+const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
+const FUSEAU = "America/Toronto";
+let moi = null;          // { employe_id, prenom, initiale, a_un_code }
+let code = null;
+let debutSemaine = null; // Date (dimanche)
+
+// ---- mémoire du téléphone (facultative) ----
+const garder = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+
+async function api(corps) {
+  let r;
+  try {
+    r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+  } catch (e) { throw new Error("Pas de connexion Internet. Réessayez."); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.erreur) throw new Error(d.erreur || "Erreur. Réessayez.");
+  return d;
+}
+const $ = (id) => document.getElementById(id);
+function voir(v) {
+  for (const s of ["v-noms", "v-code", "v-accueil"]) $(s).classList.toggle("cache", s !== v);
+  $("b-changer").classList.toggle("cache", v === "v-noms");
+  window.scrollTo(0, 0);
+}
+function message(id, texte, ok) { $(id).innerHTML = texte ? `<div class="msg ${ok ? "ok" : "err"}">${echapper(texte)}</div>` : ""; }
+function echapper(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const heure = (iso) => new Date(iso).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
+const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+// ---- 1. noms ----
+async function chargerNoms() {
+  voir("v-noms");
+  try {
+    const { employes } = await api({ action: "employes" });
+    $("liste-noms").innerHTML = employes.map((e, i) =>
+      `<button class="nom" data-i="${i}">${echapper(e.prenom)} ${echapper(e.initiale)}.</button>`).join("");
+    $("liste-noms").querySelectorAll("button").forEach((b) => b.onclick = () => choisir(employes[b.dataset.i]));
+  } catch (e) { $("liste-noms").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+function choisir(e) {
+  moi = e; code = null;
+  $("code1").value = ""; $("code2").value = ""; message("code-msg", "");
+  const nouveau = !e.a_un_code;
+  $("code-titre").textContent = nouveau ? `Bonjour ${e.prenom} ! Choisissez votre code` : `Bonjour ${e.prenom} ! Votre code`;
+  $("code-explic").textContent = nouveau
+    ? "4 à 6 chiffres, que vous seul connaissez. Il remplace votre code de 7punches."
+    : "Code oublié ? Demandez à Alexandre de le remettre à zéro.";
+  $("code2").classList.toggle("cache", !nouveau);
+  voir("v-code");
+  $("code1").focus();
+}
+
+// ---- 2. code ----
+async function validerCode() {
+  const c1 = $("code1").value.trim(), c2 = $("code2").value.trim();
+  if (!/^[0-9]{4,6}$/.test(c1)) return message("code-msg", "Le code doit avoir 4 à 6 chiffres.");
+  $("b-code").disabled = true;
+  try {
+    if (!moi.a_un_code) {
+      if (c1 !== c2) throw new Error("Les deux codes ne sont pas pareils.");
+      await api({ action: "choisir_code", employe_id: moi.employe_id, code: c1 });
+      moi.a_un_code = true;
+    }
+    await api({ action: "etat", employe_id: moi.employe_id, code: c1 });
+    code = c1;
+    garder("mre_moi", moi); garder("mre_code", code);
+    accueil();
+  } catch (e) { message("code-msg", e.message); }
+  finally { $("b-code").disabled = false; }
+}
+
+// ---- 3. accueil ----
+async function accueil() {
+  voir("v-accueil");
+  $("bonjour").textContent = `Bonjour ${moi.prenom}`;
+  message("poincon-msg", "");
+  rafraichirEtat();
+  chargerAnnonces();
+  const auj = new Date(ymd(new Date()) + "T12:00:00");
+  debutSemaine = new Date(auj); debutSemaine.setDate(auj.getDate() - auj.getDay());
+  chargerHoraire();
+}
+async function rafraichirEtat() {
+  try {
+    const { etat } = await api({ action: "etat", employe_id: moi.employe_id, code });
+    const b = $("b-poincon");
+    if (etat && etat.en_service) {
+      $("etat").innerHTML = `En service depuis <b>${heure(etat.depuis)}</b>${etat.role ? " — " + echapper(etat.role) : ""}.`;
+      b.textContent = "Sortir"; b.classList.add("sortir");
+    } else {
+      $("etat").innerHTML = etat && etat.quart_debut
+        ? `Prochain quart : <b>${new Date(etat.quart_debut).toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU })}, ${heure(etat.quart_debut)} à ${heure(etat.quart_fin)}</b>.`
+        : "Pas en service.";
+      b.textContent = "Entrer"; b.classList.remove("sortir");
+    }
+  } catch (e) { erreurCode(e); }
+}
+function erreurCode(e) {
+  if (/Code incorrect|Aucun code/.test(e.message)) { garder("mre_code", null); choisir(moi); message("code-msg", e.message); }
+  else message("poincon-msg", e.message);
+}
+function position() {
+  return new Promise((ok, non) => {
+    if (!navigator.geolocation) return non(new Error("Ce téléphone ne donne pas sa position."));
+    navigator.geolocation.getCurrentPosition(
+      (p) => ok(p.coords),
+      (e) => non(new Error(e.code === 1
+        ? "La position est refusée. Autorisez la localisation pour cette page dans les réglages du téléphone, puis réessayez."
+        : "Position introuvable. Sortez du sous-sol ou activez le Wi-Fi, puis réessayez.")),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+}
+async function poinconner() {
+  const b = $("b-poincon"); b.disabled = true; message("poincon-msg", "");
+  const texte = b.textContent; b.textContent = "Position…";
+  try {
+    const c = await position();
+    b.textContent = "Envoi…";
+    const { message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude });
+    message("poincon-msg", m, true);
+  } catch (e) { b.textContent = texte; erreurCode(e); }
+  finally { b.disabled = false; rafraichirEtat(); }
+}
+async function chargerAnnonces() {
+  try {
+    const { annonces } = await api({ action: "annonces", employe_id: moi.employe_id, code });
+    $("c-annonces").classList.toggle("cache", !annonces || !annonces.length);
+    $("annonces").innerHTML = (annonces || []).map((a) =>
+      `<div class="annonce">${echapper(a.texte ?? a.message ?? "")}<br><small>${a.publiee_le ? new Date(a.publiee_le).toLocaleDateString("fr-CA", { timeZone: FUSEAU }) : ""}</small></div>`).join("");
+  } catch (e) { $("c-annonces").classList.add("cache"); }
+}
+function semaine(n) { debutSemaine.setDate(debutSemaine.getDate() + n); chargerHoraire(); }
+async function chargerHoraire() {
+  $("horaire").textContent = "Chargement…";
+  try {
+    const { quarts } = await api({ action: "horaire", employe_id: moi.employe_id, code, debut: ymd(debutSemaine), jours: 7 });
+    let html = "";
+    for (let i = 0; i < 7; i++) {
+      const j = new Date(debutSemaine); j.setDate(debutSemaine.getDate() + i);
+      const cle = ymd(j);
+      const duJour = (quarts || []).filter((q) => ymd(new Date(q.debut)) === cle);
+      html += `<div class="jour">${j.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" })}</div>`;
+      html += duJour.length ? duJour.map((q) =>
+        `<div class="quart ${q.employe_id === moi.employe_id ? "moi" : ""}"><span>${echapper(q.prenom)} <span class="r">${echapper(q.role || "")}</span></span><span>${heure(q.debut)}–${heure(q.fin)}</span></div>`).join("")
+        : `<div class="quart"><span class="r">Aucun quart</span></div>`;
+    }
+    $("horaire").innerHTML = html;
+  } catch (e) { $("horaire").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+async function demander() {
+  try {
+    const { message: m } = await api({ action: "demander", employe_id: moi.employe_id, code,
+      type: $("d-type").value, debut: $("d-debut").value || null, fin: $("d-fin").value || $("d-debut").value || null, detail: $("d-detail").value });
+    message("demande-msg", m, true); $("d-detail").value = "";
+  } catch (e) { message("demande-msg", e.message); }
+}
+function changer() { garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+
+// ---- démarrage ----
+moi = lire("mre_moi"); code = lire("mre_code");
+if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
+</script>
+</body>
+</html>
