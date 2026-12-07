@@ -40,6 +40,10 @@
   label { font-size:14px; color:var(--gris); display:block; margin-bottom:4px; }
   .cache { display:none; }
   .aide { font-size:14px; color:var(--gris); margin-top:10px; }
+  details { border-top:1px solid #ece6d9; padding:12px 0; }
+  details:first-of-type { border-top:0; padding-top:0; }
+  summary { font-weight:600; cursor:pointer; }
+  details p { margin:10px 0 0; font-size:15px; }
 </style>
 </head>
 <body>
@@ -112,6 +116,32 @@
       <button class="btn" onclick="demander()">Envoyer à Alexandre</button>
       <div id="demande-msg"></div>
     </div>
+    <div class="carte">
+      <h2>Un problème avec l'appli ?</h2>
+      <p class="aide" style="margin-top:0">Regardez d'abord l'aide plus bas. Sinon, écrivez ce qui ne marche pas. Ce n'est pas lu sur le coup : pour une urgence, textez Alexandre.</p>
+      <textarea id="p-detail" rows="3" maxlength="900" placeholder="Ex. : le bouton Entrer ne répond pas depuis ce matin."></textarea>
+      <button class="btn" onclick="signaler()">Signaler le problème</button>
+      <div id="probleme-msg"></div>
+    </div>
+  </section>
+
+  <!-- Aide : visible partout, même sans code -->
+  <section class="carte" id="c-aide">
+    <h2>Aide</h2>
+    <details><summary>J'ai oublié mon code</summary>
+      <p>Textez Alexandre. Il fait remettre votre code à zéro, puis vous en choisissez un nouveau ici.</p></details>
+    <details><summary>« La position est refusée »</summary>
+      <p><b>iPhone :</b> Réglages → Confidentialité et sécurité → Service de localisation → Safari → « Lorsque l'app est active ». Puis revenez ici et réessayez.</p>
+      <p><b>Android :</b> dans Chrome, touchez le cadenas à gauche de l'adresse → Autorisations → Position → Autoriser.</p></details>
+    <details><summary>« Vous êtes à … m du restaurant » alors que je suis sur place</summary>
+      <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, textez Alexandre l'heure de votre arrivée : votre poinçon sera corrigé.</p></details>
+    <details><summary>J'ai oublié de poinçonner</summary>
+      <p>Textez Alexandre l'heure d'arrivée ou de départ. Le poinçon sera corrigé avant la paie.</p></details>
+    <details><summary>Mettre la page sur mon écran d'accueil</summary>
+      <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ».</p>
+      <p><b>Android (Chrome) :</b> les trois points en haut → « Ajouter à l'écran d'accueil ».</p></details>
+    <details><summary>Ce n'est pas mon nom qui s'affiche</summary>
+      <p>Touchez « Changer » en haut à droite, puis choisissez votre nom.</p></details>
   </section>
 
 </main>
@@ -272,6 +302,14 @@ async function demander() {
       type: $("d-type").value, debut: $("d-debut").value || null, fin: $("d-fin").value || $("d-debut").value || null, detail: $("d-detail").value });
     message("demande-msg", m, true); $("d-detail").value = "";
   } catch (e) { message("demande-msg", e.message); }
+}
+async function signaler() {
+  const t = $("p-detail").value.trim();
+  if (t.length < 5) return message("probleme-msg", "Écrivez ce qui ne marche pas.");
+  try {
+    await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
+    message("probleme-msg", "Problème signalé. Merci ! Pour une urgence, textez Alexandre.", true); $("p-detail").value = "";
+  } catch (e) { message("probleme-msg", e.message); }
 }
 function changer() { garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
