@@ -313,7 +313,7 @@ async function poinconner() {
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
     }
     message("poincon-msg", m, true); chargerPoincons();
-    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 8000); }
+    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 20000); }
   } catch (e) { b.textContent = texte; erreurCode(e); if (e.refus) guidePosition(); }
   finally { b.disabled = false; rafraichirEtat(); }
 }
@@ -421,7 +421,8 @@ function changer() { clearTimeout(retour); garder("mre_moi", null); garder("mre_
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
 async function demarrerPoste() {
   document.querySelector("header h1").textContent = "Mont Royal Express — poste de poinçon";
-  $("aide-poincon").textContent = "Poste du restaurant : aucune position demandée. La page revient à la liste des noms après le poinçon.";
+  $("aide-poincon").textContent = "Poste du restaurant : aucune position demandée. Plus bas : votre horaire et vos poinçons. Quand vous avez fini, cliquez sur « Terminer » en haut.";
+  $("b-changer").textContent = "Terminer";
   garder("mre_moi", null); garder("mre_code", null); moi = null; code = null;
   if (!jetonPoste) {
     const o = new Uint8Array(32); crypto.getRandomValues(o);
@@ -441,12 +442,14 @@ async function demarrerPoste() {
   verifierPoste();
 }
 let retour = null, inactif = null;
-function activite() {
+function activite(ev) {
   if (!POSTE) return;
+  // Dès qu'on touche à la page après un poinçon, le retour rapide est annulé : on a le temps de lire ses poinçons.
+  if (ev && retour) { clearTimeout(retour); retour = null; }
   clearTimeout(inactif);
-  inactif = setTimeout(() => { if (moi) changer(); activite(); }, 60000);
+  inactif = setTimeout(() => { if (moi) changer(); activite(); }, 90000);
 }
-for (const ev of ["click", "keydown", "touchstart"]) document.addEventListener(ev, activite, true);
+for (const ev of ["click", "keydown", "touchstart", "wheel", "scroll", "mousemove"]) document.addEventListener(ev, activite, true);
 
 // ---- démarrage ----
 if (POSTE) demarrerPoste();
