@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Poinçon MRE">
 <title>Poinçon — Mont Royal Express</title>
+<link rel="icon" type="image/png" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
 <style>
   :root { --vert:#1f3b2d; --vert2:#2e5a43; --creme:#f6f1e7; --encre:#1d1d1b; --gris:#6b6b66; --rouge:#a3302a; --ok:#2e7d4f; }
   * { box-sizing:border-box; }
@@ -53,6 +56,15 @@
 </header>
 <main>
 
+  <!-- Poste en attente d'approbation -->
+  <section id="v-attente" class="cache">
+    <div class="carte">
+      <h2>Poste de poinçon en attente</h2>
+      <p>Cet ordinateur demande à devenir un poste de poinçon du restaurant.</p>
+      <p class="aide">Alexandre doit l'approuver. Cette page se met à jour toute seule.</p>
+    </div>
+  </section>
+
   <!-- 1. Choisir son nom -->
   <section id="v-noms" class="cache">
     <div class="carte">
@@ -81,7 +93,7 @@
       <p class="etat" id="etat"></p>
       <button class="btn gros" id="b-poincon" onclick="poinconner()">Entrer</button>
       <div id="poincon-msg"></div>
-      <p class="aide">Le poinçon se fait sur place : votre téléphone doit partager sa position.</p>
+      <p class="aide" id="aide-poincon">Le poinçon se fait sur place : votre téléphone doit partager sa position.</p>
     </div>
 
     <div class="carte" id="c-annonces">
@@ -156,6 +168,9 @@ let debutSemaine = null; // Date (dimanche)
 const garder = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 
+let jetonPoste = lire("mre_poste");
+const POSTE = new URLSearchParams(location.search).has("poste") || !!jetonPoste;
+
 async function api(corps) {
   let r;
   try {
@@ -167,8 +182,8 @@ async function api(corps) {
 }
 const $ = (id) => document.getElementById(id);
 function voir(v) {
-  for (const s of ["v-noms", "v-code", "v-accueil"]) $(s).classList.toggle("cache", s !== v);
-  $("b-changer").classList.toggle("cache", v === "v-noms");
+  for (const s of ["v-attente", "v-noms", "v-code", "v-accueil"]) $(s).classList.toggle("cache", s !== v);
+  $("b-changer").classList.toggle("cache", v === "v-noms" || v === "v-attente");
   window.scrollTo(0, 0);
 }
 function message(id, texte, ok) { $(id).innerHTML = texte ? `<div class="msg ${ok ? "ok" : "err"}">${echapper(texte)}</div>` : ""; }
@@ -212,7 +227,7 @@ async function validerCode() {
     }
     await api({ action: "etat", employe_id: moi.employe_id, code: c1 });
     code = c1;
-    garder("mre_moi", moi); garder("mre_code", code);
+    if (!POSTE) { garder("mre_moi", moi); garder("mre_code", code); }
     accueil();
   } catch (e) { message("code-msg", e.message); }
   finally { $("b-code").disabled = false; }
@@ -263,10 +278,17 @@ async function poinconner() {
   const b = $("b-poincon"); b.disabled = true; message("poincon-msg", "");
   const texte = b.textContent; b.textContent = "Position…";
   try {
-    const c = await position();
-    b.textContent = "Envoi…";
-    const { message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude });
+    let m;
+    if (POSTE) {
+      b.textContent = "Envoi…";
+      ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, jeton: jetonPoste }));
+    } else {
+      const c = await position();
+      b.textContent = "Envoi…";
+      ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
+    }
     message("poincon-msg", m, true);
+    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 8000); }
   } catch (e) { b.textContent = texte; erreurCode(e); }
   finally { b.disabled = false; rafraichirEtat(); }
 }
@@ -311,11 +333,45 @@ async function signaler() {
     message("probleme-msg", "Problème signalé. Merci ! Pour une urgence, textez Alexandre.", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
 }
-function changer() { garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+
+// ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
+// Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
+async function demarrerPoste() {
+  document.querySelector("header h1").textContent = "Mont Royal Express — poste de poinçon";
+  $("aide-poincon").textContent = "Poste du restaurant : aucune position demandée. La page revient à la liste des noms après le poinçon.";
+  garder("mre_moi", null); garder("mre_code", null); moi = null; code = null;
+  if (!jetonPoste) {
+    const o = new Uint8Array(32); crypto.getRandomValues(o);
+    jetonPoste = btoa(String.fromCharCode(...o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    garder("mre_poste", jetonPoste);
+    if (lire("mre_poste") !== jetonPoste) { voir("v-attente"); return; }
+  }
+  const verifierPoste = async () => {
+    let etat = "en_attente";
+    try {
+      ({ etat } = await api({ action: "poste_etat", jeton: jetonPoste }));
+      if (etat === "inconnu") ({ etat } = await api({ action: "poste_inscrire", jeton: jetonPoste, nom: "Gérance" }));
+    } catch (e) {}
+    if (etat === "approuve") { chargerNoms(); activite(); }
+    else { voir("v-attente"); setTimeout(verifierPoste, 10000); }
+  };
+  verifierPoste();
+}
+let retour = null, inactif = null;
+function activite() {
+  if (!POSTE) return;
+  clearTimeout(inactif);
+  inactif = setTimeout(() => { if (moi) changer(); activite(); }, 60000);
+}
+for (const ev of ["click", "keydown", "touchstart"]) document.addEventListener(ev, activite, true);
 
 // ---- démarrage ----
-moi = lire("mre_moi"); code = lire("mre_code");
-if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
+if (POSTE) demarrerPoste();
+else {
+  moi = lire("mre_moi"); code = lire("mre_code");
+  if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
+}
 </script>
 </body>
 </html>
