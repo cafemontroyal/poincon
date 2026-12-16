@@ -101,23 +101,23 @@
     </div>
 
     <div class="carte">
-      <h2>Ma paie</h2>
+      <h2>Mes journées</h2>
+      <div class="rang">
+        <button class="lien" onclick="periode(1)">← Période d'avant</button>
+        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
+      </div>
+      <div id="poincons">Chargement…</div>
+      <p class="aide">Le gros montant de chaque journée comprend le salaire et les pourboires. Les semaines vont du dimanche au samedi, comme la paie. Vous seul voyez vos chiffres. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
+    </div>
+
+    <div class="carte">
+      <h2>Ma période de paie</h2>
       <div class="rang">
         <button class="lien" onclick="periode(1)">← Période d'avant</button>
         <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
       </div>
       <div id="paie">Chargement…</div>
       <p class="aide">Vous seul voyez ces chiffres. Le salaire est une estimation brute (heures × taux), avant les retenues : le montant officiel est celui du talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
-    </div>
-
-    <div class="carte">
-      <h2>Mes poinçons</h2>
-      <div class="rang">
-        <button class="lien" onclick="periode(1)">← Période d'avant</button>
-        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
-      </div>
-      <div id="poincons">Chargement…</div>
-      <p class="aide">Même période de paie que « Ma paie » plus haut. Vous seul voyez vos poinçons. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
     </div>
 
     <div class="carte" id="c-annonces">
@@ -199,7 +199,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-h";
+const VERSION = "2026-12-16-j";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -398,12 +398,14 @@ function afficherPoincons() {
   const p = paie && paie.periodes && paie.periodes[iPeriode];
   if (!mesPoincons || !p) return;
   const plus = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  let html = `<div class="jour" style="text-transform:none">Période du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>`, totalPeriode = 0;
-  for (const debut of [p.debut, plus(p.debut, 7)]) {
+  let html = `<div class="aide" style="margin:0 0 4px">Période de paie du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>`, totalPeriode = 0, argentPeriode = 0, manque = false;
+  const auj = ymd(new Date());
+  for (const debut of [plus(p.debut, 7), p.debut]) {
     const fin = plus(debut, 6);
-    const lignes = mesPoincons.filter((x) => x.jour >= debut && x.jour <= fin).sort((a, b) => a.entree < b.entree ? -1 : 1);
+    if (debut > auj) continue; // semaine pas encore commencée
+    const lignes = mesPoincons.filter((x) => x.jour >= debut && x.jour <= fin).sort((a, b) => a.entree < b.entree ? 1 : -1);
     let total = 0, brutS = 0, tipS = 0, tipManque = false;
-    html += `<div class="jour" style="text-transform:none;font-weight:400;color:var(--gris)">Semaine du ${jourCourt(debut)} au ${jourCourt(fin)}</div>`;
+    html += `<div class="jour" style="text-transform:none">${auj >= debut && auj <= fin ? "Semaine en cours" : "Semaine"} — du ${jourCourt(debut)} au ${jourCourt(fin)}</div>`;
     html += lignes.length ? lignes.map((x) => {
       if (x.heures != null) total += Number(x.heures);
       const j = new Date(x.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
@@ -423,9 +425,9 @@ function afficherPoincons() {
     html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b> <span class="r">${hmin(total)}</span></span><span><b>${total > 0 ? argent(brutS + tipS) : ""}</b></span></div>` +
       (total > 0 ? `<div class="gains">Salaire <b>${argent(brutS)}</b> · Pourboires <b>${argent(tipS)}${tipManque ? " + à venir" : ""}</b>` +
         (tipManque ? "" : ` · <b>${argent((brutS + tipS) / total)}/h</b> avec les pourboires`) + `</div>` : "") + `</div>`;
-    totalPeriode += total;
+    totalPeriode += total; argentPeriode += brutS + tipS; manque = manque || tipManque;
   }
-  html += `<div class="quart moi"><span>Total de la période</span><span>${hmin(totalPeriode)}</span></div>`;
+  html += `<div class="quart moi"><span>Total de la période <span class="r">${hmin(totalPeriode)}</span></span><span>${argent(argentPeriode)}${manque ? " + pourboires à venir" : ""}</span></div>`;
   $("poincons").innerHTML = html;
 }
 // ---- Ma paie : par période de 2 semaines (dimanche au samedi), puis par semaine, comme dans 7shifts ----
