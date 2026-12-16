@@ -106,6 +106,18 @@
         <button class="lien" onclick="periode(1)">← Période d'avant</button>
         <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
       </div>
+      <div id="f-corriger" class="cache" style="background:#fff7e0;border-radius:10px;padding:12px;margin:10px 0">
+        <b id="fc-titre">Corriger un poinçon</b>
+        <label for="fc-jour" style="margin-top:8px">Jour</label><input id="fc-jour" type="date">
+        <div class="rang">
+          <div><label for="fc-entree">Arrivée</label><input id="fc-entree" type="time"></div>
+          <div><label for="fc-sortie">Départ</label><input id="fc-sortie" type="time"></div>
+        </div>
+        <label for="fc-raison">Raison</label>
+        <input id="fc-raison" type="text" maxlength="300" placeholder="Ex. : oublié de poinçonner en partant">
+        <div class="rang"><button class="btn" onclick="enregistrerCorrection()">Enregistrer</button><button class="btn" style="background:#8a8a84" onclick="fermerCorrection()">Annuler</button></div>
+        <div id="fc-msg"></div>
+      </div>
       <div id="poincons">Chargement…</div>
       <p class="aide">Le gros montant de chaque journée comprend le salaire et les pourboires. Les semaines vont du dimanche au samedi, comme la paie. Vous seul voyez vos chiffres. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
     </div>
@@ -153,8 +165,8 @@
       <div id="demande-msg"></div>
     </div>
     <div class="carte">
-      <h2>Demander une correction de poinçon</h2>
-      <p class="aide" style="margin-top:0">Poinçon oublié ou mauvaise heure ? Inscrivez les bonnes heures. Alexandre approuve les corrections avant la paie.</p>
+      <h2>Demander une correction (anciens poinçons)</h2>
+      <p class="aide" style="margin-top:0">Pour un poinçon fait dans 7shifts ou d'une période de paie terminée. Pour la période en cours, corrigez-le vous-même dans « Mes journées », en haut.</p>
       <label for="c-date">Jour du quart</label>
       <input id="c-date" type="date">
       <div class="rang">
@@ -165,6 +177,17 @@
       <textarea id="c-raison" rows="2" maxlength="600" placeholder="Ex. : j'ai oublié de poinçonner en partant."></textarea>
       <button class="btn" onclick="corriger()">Envoyer la demande</button>
       <div id="correction-msg"></div>
+    </div>
+
+    <div class="carte">
+      <h2>Changer mon code</h2>
+      <div class="rang">
+        <div><label for="n-code1">Nouveau code</label><input id="n-code1" class="code" style="font-size:22px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
+        <div><label for="n-code2">Encore</label><input id="n-code2" class="code" style="font-size:22px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
+      </div>
+      <button class="btn" onclick="changerCode()">Changer mon code</button>
+      <div id="ncode-msg"></div>
+      <p class="aide">4 à 6 chiffres. Gardez-le pour vous : ne le donnez à personne, même pas pour un test.</p>
     </div>
 
     <div class="carte">
@@ -187,7 +210,7 @@
     <details><summary>« Vous êtes à … m du restaurant » alors que je suis sur place</summary>
       <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, poinçonnez sur l'ordinateur de gérance (icône MRE en bas de l'écran), ou faites une « demande de correction » dans cette page.</p></details>
     <details><summary>J'ai oublié de poinçonner</summary>
-      <p>Entrez avec votre code, puis remplissez « Demander une correction de poinçon ». La correction est approuvée avant la paie.</p></details>
+      <p>Entrez avec votre code. Dans « Mes journées », touchez « Corriger ce poinçon » ou « Ajouter un poinçon oublié ». La correction est approuvée avant la paie.</p></details>
     <details><summary>Mettre la page sur mon écran d'accueil</summary>
       <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ».</p>
       <p><b>Android (Chrome) :</b> les trois points en haut → « Ajouter à l'écran d'accueil ».</p></details>
@@ -199,7 +222,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-j";
+const VERSION = "2026-12-16-m";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -420,15 +443,51 @@ function afficherPoincons() {
       }
       return `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">` +
         `<span><b>${echapper(j)}</b> <span class="r">${echapper(x.role || "")}</span><br><span class="r">${temps}</span></span>` +
-        `<span style="text-align:right">${droite}</span></div>${gains}</div>`;
+        `<span style="text-align:right">${droite}</span></div>${gains}` +
+        (x.modifie ? `<div class="gains">Modifié par vous — à approuver avant la paie.</div>` : "") +
+        (x.maison_id && iPeriode === 0 ? `<button class="lien" style="font-size:14px;padding:4px 0 0" onclick="ouvrirCorrection(${Number(x.maison_id)})">Corriger ce poinçon</button>` : "") + `</div>`;
     }).join("") : `<div class="quart"><span class="r">Aucun poinçon</span></div>`;
     html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b> <span class="r">${hmin(total)}</span></span><span><b>${total > 0 ? argent(brutS + tipS) : ""}</b></span></div>` +
       (total > 0 ? `<div class="gains">Salaire <b>${argent(brutS)}</b> · Pourboires <b>${argent(tipS)}${tipManque ? " + à venir" : ""}</b>` +
         (tipManque ? "" : ` · <b>${argent((brutS + tipS) / total)}/h</b> avec les pourboires`) + `</div>` : "") + `</div>`;
     totalPeriode += total; argentPeriode += brutS + tipS; manque = manque || tipManque;
   }
+  if (iPeriode === 0) html = `<button class="lien" onclick="ouvrirCorrection(null)">+ Ajouter un poinçon oublié</button>` + html;
   html += `<div class="quart moi"><span>Total de la période <span class="r">${hmin(totalPeriode)}</span></span><span>${argent(argentPeriode)}${manque ? " + pourboires à venir" : ""}</span></div>`;
   $("poincons").innerHTML = html;
+}
+// ---- L'employé corrige lui-même un poinçon de l'appli, ou ajoute un poinçon oublié (période de paie en cours) ----
+let idCorrection = null;
+const hm24 = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
+function ouvrirCorrection(id) {
+  idCorrection = id;
+  const x = id == null ? null : (mesPoincons || []).find((q) => Number(q.maison_id) === Number(id));
+  $("fc-titre").textContent = x ? "Corriger ce poinçon" : "Ajouter un poinçon oublié";
+  $("fc-jour").value = x ? x.jour : ymd(new Date());
+  $("fc-entree").value = x ? hm24(x.entree) : "";
+  $("fc-sortie").value = x && x.sortie ? hm24(x.sortie) : "";
+  $("fc-raison").value = ""; message("fc-msg", "");
+  $("f-corriger").classList.remove("cache"); $("f-corriger").scrollIntoView({ block: "center" });
+}
+function fermerCorrection() { $("f-corriger").classList.add("cache"); idCorrection = null; }
+async function enregistrerCorrection() {
+  if (!$("fc-jour").value || !$("fc-entree").value) return message("fc-msg", "Inscrivez le jour et l'heure d'arrivée.");
+  try {
+    const { message: m } = await api({ action: "corriger", employe_id: moi.employe_id, code, id: idCorrection,
+      jour: $("fc-jour").value, entree: $("fc-entree").value, sortie: $("fc-sortie").value || null, raison: $("fc-raison").value });
+    fermerCorrection(); message("poincon-msg", m, true);
+    rafraichirEtat(); chargerPoincons(); chargerPaie();
+  } catch (e) { message("fc-msg", e.message); }
+}
+async function changerCode() {
+  const n1 = $("n-code1").value.trim(), n2 = $("n-code2").value.trim();
+  if (!/^[0-9]{4,6}$/.test(n1)) return message("ncode-msg", "Le nouveau code doit avoir 4 à 6 chiffres.");
+  if (n1 !== n2) return message("ncode-msg", "Les deux codes ne sont pas pareils.");
+  try {
+    const { message: m } = await api({ action: "changer_code", employe_id: moi.employe_id, code, nouveau: n1 });
+    code = n1; if (!POSTE) garder("mre_code", code);
+    $("n-code1").value = ""; $("n-code2").value = ""; message("ncode-msg", m, true);
+  } catch (e) { message("ncode-msg", e.message); }
 }
 // ---- Ma paie : par période de 2 semaines (dimanche au samedi), puis par semaine, comme dans 7shifts ----
 let paie = null, iPeriode = 0;
