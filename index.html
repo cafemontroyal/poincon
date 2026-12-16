@@ -205,14 +205,16 @@
     <details><summary>J'ai oublié mon code</summary>
       <p>Choisissez votre nom, puis touchez « J'ai oublié mon code ». Quand il sera remis à zéro, vous en choisirez un nouveau ici. En attendant, notez vos heures : vous pourrez demander la correction.</p></details>
     <details><summary>« La position est refusée »</summary>
-      <p><b>iPhone :</b> Réglages → Confidentialité et sécurité → Service de localisation → Safari → « Lorsque l'app est active ». Puis revenez ici et réessayez.</p>
-      <p><b>Android :</b> dans Chrome, touchez le cadenas à gauche de l'adresse → Autorisations → Position → Autoriser.</p></details>
+      <p>Touchez « Entrer » : la page affiche les étapes pour votre téléphone.</p>
+      <p><b>iPhone (Safari) :</b> bouton « aA » ou icône de la page, à gauche de l'adresse → Réglages du site web → Position → Autoriser.</p>
+      <p><b>Android (Chrome) :</b> icône à gauche de l'adresse → Autorisations → Position → Autoriser.</p>
+      <p>Pas de position ? Poinçonnez sur l'ordinateur de gérance (icône MRE).</p></details>
     <details><summary>« Vous êtes à … m du restaurant » alors que je suis sur place</summary>
       <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, poinçonnez sur l'ordinateur de gérance (icône MRE en bas de l'écran), ou faites une « demande de correction » dans cette page.</p></details>
     <details><summary>J'ai oublié de poinçonner</summary>
       <p>Entrez avec votre code. Dans « Mes journées », touchez « Corriger ce poinçon » ou « Ajouter un poinçon oublié ». La correction est approuvée avant la paie.</p></details>
     <details><summary>Mettre la page sur mon écran d'accueil</summary>
-      <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ».</p>
+      <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ». Si l'iPhone propose « Ouvrir comme app web », désactivez-le : la position fonctionne mieux dans Safari.</p>
       <p><b>Android (Chrome) :</b> les trois points en haut → « Ajouter à l'écran d'accueil ».</p></details>
     <details><summary>Ce n'est pas mon nom qui s'affiche</summary>
       <p>Touchez « Changer » en haut à droite, puis choisissez votre nom.</p></details>
@@ -222,7 +224,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-m";
+const VERSION = "2026-12-16-p";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -346,12 +348,13 @@ function position() {
     navigator.geolocation.getCurrentPosition(
       (p) => ok(p.coords),
       (e) => { const err = new Error(e.code === 1
-        ? "La position est refusée sur ce téléphone. Suivez les étapes ci-dessous."
-        : "Position introuvable. Activez le Wi-Fi, approchez-vous d'une fenêtre, puis réessayez."); err.refus = e.code === 1; non(err); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+        ? "Le téléphone a refusé de donner la position. Suivez les étapes ci-dessous."
+        : "Position introuvable pour l'instant."); err.refus = e.code === 1; err.introuvable = e.code !== 1; non(err); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   });
 }
-async function poinconner() {
+async function poinconner(dejaPrevenu) {
+  if (!POSTE && !dejaPrevenu && !lire("mre_pos_ok")) { avantPosition(); return; }
   const b = $("b-poincon"); b.disabled = true; message("poincon-msg", ""); $("guide-position").innerHTML = "";
   const texte = b.textContent; b.textContent = "Position…";
   try {
@@ -361,12 +364,18 @@ async function poinconner() {
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, jeton: jetonPoste }));
     } else {
       const c = await position();
+      garder("mre_pos_ok", true);
       b.textContent = "Envoi…";
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
     }
     message("poincon-msg", m, true); chargerPoincons(); chargerPaie();
     if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 20000); }
-  } catch (e) { b.textContent = texte; erreurCode(e); if (e.refus) guidePosition(); }
+  } catch (e) {
+    b.textContent = texte;
+    if (e.refus) { message("poincon-msg", ""); guidePosition(); }
+    else if (e.introuvable) { message("poincon-msg", ""); guideIntrouvable(); }
+    else erreurCode(e);
+  }
   finally { b.disabled = false; rafraichirEtat(); }
 }
 async function chargerAnnonces() {
@@ -522,32 +531,89 @@ function afficherPaie() {
         ligne(hmin(s.heures) + ` <span class="r">· salaire ${argent(s.brut_cents)}</span>`, "pourboires " + argent(s.pourboires_cents));
     }).join("");
 }
-// Guide pas à pas quand le téléphone refuse la position, selon l'appareil.
-function guidePosition() {
+// ---- Position : avertir avant la fenêtre du téléphone, puis guider selon le téléphone si elle est refusée ----
+// Une page web ne peut pas ouvrir les Réglages du téléphone : on montre le chemin le plus court, sans quitter la page.
+function plateforme() {
   const ua = navigator.userAgent || "";
-  const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const android = /Android/.test(ua);
-  const etapes = iphone ? [
-    "Ouvrez l'app <b>Réglages</b> du iPhone.",
-    "Touchez <b>Confidentialité et sécurité</b>, puis <b>Service de localisation</b>. Il doit être <b>activé</b>.",
-    "Dans la même liste, touchez <b>Sites web Safari</b> (ou <b>Safari</b>), puis choisissez <b>Lorsque l'app est active</b>.",
-    "Revenez dans cette page et touchez <b>Réessayer</b>. Quand le iPhone demande la permission, touchez <b>Autoriser</b>."
-  ] : android ? [
-    "En haut de l'écran, à gauche de l'adresse du site, touchez la <b>petite icône</b> (cadenas ou réglages).",
-    "Touchez <b>Autorisations</b>, puis <b>Position</b>, et choisissez <b>Autoriser</b>.",
-    "Si rien ne change : ouvrez les <b>Paramètres</b> du téléphone, touchez <b>Position</b> (ou Localisation) et activez-la.",
-    "Revenez dans cette page et touchez <b>Réessayer</b>."
-  ] : [
-    "À gauche de l'adresse du site, cliquez sur la <b>petite icône</b> (cadenas ou réglages).",
-    "Mettez <b>Position</b> à <b>Autoriser</b>.",
-    "Cliquez sur <b>Réessayer</b>."
-  ];
-  $("guide-position").innerHTML = `<div class="msg" style="background:#fff7e0;color:#4a3b00">
-    <b>Pour autoriser la position${iphone ? " sur iPhone" : android ? " sur Android" : ""} :</b>
-    <ol style="margin:8px 0 10px 20px;padding:0">${etapes.map((e) => `<li style="margin-bottom:6px">${e}</li>`).join("")}</ol>
-    <button class="btn" onclick="poinconner()">Réessayer</button>
-    <p style="margin:10px 0 0;font-size:14px">Vous ne voulez pas partager votre position ? Poinçonnez sur l'ordinateur de gérance : icône <b>MRE</b> en bas de l'écran.</p>
+  const autreNavigateurIos = ios && /CriOS|FxiOS|EdgiOS/.test(ua);
+  const appli = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  return { ios, android, autreNavigateurIos, appli };
+}
+const puce = (t) => `<span style="display:inline-block;background:#fff;border:1px solid #c9c2b4;border-radius:8px;padding:1px 8px;font-weight:600;white-space:nowrap">${t}</span>`;
+function boite(titre, etapes, apres) {
+  return `<div class="msg" style="background:#fff7e0;color:#3d3200;font-size:16px">
+    <b style="font-size:17px">${titre}</b>
+    <ol style="margin:10px 0 12px 22px;padding:0;line-height:1.9">${etapes.map((e) => `<li>${e}</li>`).join("")}</ol>
+    ${apres || ""}
+    <button class="btn" onclick="poinconner(true)">Réessayer</button>
+    <p style="margin:12px 0 0;font-size:14px">Vous ne voulez pas partager votre position ? Poinçonnez sur l'ordinateur de gérance : icône <b>MRE</b> en bas de l'écran. Aucune position demandée.</p>
   </div>`;
+}
+function avantPosition() {
+  const p = plateforme();
+  $("guide-position").innerHTML = `<div class="msg" style="background:#e9f4ee;color:#1d3b2b;font-size:17px">
+    <b>Le téléphone va vous demander votre position.</b><br>
+    Touchez ${puce("Autoriser")}.<br>
+    <span style="font-size:14px">Elle sert seulement à vérifier que vous êtes au restaurant, au moment du poinçon.${p.ios ? " Sur iPhone, la question revient souvent : touchez Autoriser chaque fois." : ""}</span>
+    <button class="btn" style="margin-top:12px" onclick="poinconner(true)">Continuer</button>
+  </div>`;
+  $("guide-position").scrollIntoView({ block: "center" });
+}
+function guideIntrouvable() {
+  $("guide-position").innerHTML = boite("Le téléphone ne trouve pas sa position", [
+    "Activez le " + puce("Wi-Fi") + ", même sans vous connecter : ça aide à trouver la position à l'intérieur.",
+    "Vérifiez que la " + puce("localisation") + " du téléphone est activée (dans le menu du haut de l'écran).",
+    "Approchez-vous d'une fenêtre, attendez 10 secondes, puis touchez Réessayer."
+  ]);
+}
+async function copierLien() {
+  try { await navigator.clipboard.writeText(location.origin + location.pathname); message("lien-msg", "Lien copié. Collez-le dans Safari.", true); }
+  catch (e) { message("lien-msg", "Lien : " + location.origin + location.pathname, true); }
+}
+function guidePosition() {
+  const p = plateforme();
+  let html;
+  if (p.ios && p.appli) {
+    html = boite("Sur iPhone, ouvrez plutôt la page dans Safari", [
+      "Touchez " + puce("Copier le lien") + " ci-dessous.",
+      "Ouvrez " + puce("Safari") + ", collez le lien dans la barre d'adresse.",
+      "Touchez Entrer, puis " + puce("Autoriser") + " quand l'iPhone le demande."
+    ], `<button class="btn" style="background:#5a6b62;margin-bottom:8px" onclick="copierLien()">Copier le lien</button><div id="lien-msg"></div>
+       <p style="font-size:13px;margin:0 0 10px">Les pages ajoutées à l'écran d'accueil de l'iPhone ont souvent de la difficulté avec la position. Dans Safari, ça fonctionne mieux.</p>`);
+  } else if (p.ios) {
+    html = boite("Pour autoriser la position sur iPhone", [
+      "Touchez le bouton " + puce("aA") + " ou l'icône de la page, <b>à gauche de l'adresse du site</b>.",
+      "Touchez " + puce("Réglages du site web") + ".",
+      "Touchez " + puce("Position") + ", puis " + puce("Autoriser") + ".",
+      "Revenez ici et touchez Réessayer."
+    ], `<details style="margin:0 0 10px"><summary style="font-size:14px">Toujours refusé ? (localisation coupée sur tout l'iPhone)</summary>
+       <p style="font-size:14px;margin:8px 0">App ${puce("Réglages")} → ${puce("Confidentialité et sécurité")} → ${puce("Service de localisation")} : activé.
+       Plus bas dans la même liste : ${puce("Sites web Safari")} → ${puce("Lorsque l'app est active")}.</p></details>`);
+  } else if (p.android && p.appli) {
+    html = boite("Pour autoriser la position sur Android", [
+      "Ouvrez la page dans " + puce("Chrome") + " plutôt que depuis l'icône : touchez les trois points en haut, puis « Ouvrir dans Chrome ».",
+      "Touchez l'icône " + puce("à gauche de l'adresse") + ", puis " + puce("Autorisations") + ".",
+      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ", puis touchez Réessayer."
+    ]);
+  } else if (p.android) {
+    html = boite("Pour autoriser la position sur Android", [
+      "Touchez l'icône " + puce("à gauche de l'adresse") + " du site, en haut de l'écran.",
+      "Touchez " + puce("Autorisations") + ".",
+      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ".",
+      "Touchez Réessayer."
+    ], `<details style="margin:0 0 10px"><summary style="font-size:14px">Toujours refusé ? (localisation coupée sur tout le téléphone)</summary>
+       <p style="font-size:14px;margin:8px 0">Glissez le doigt du haut de l'écran vers le bas, et activez ${puce("Localisation")} (ou ${puce("Position")}).</p></details>`);
+  } else {
+    html = boite("Pour autoriser la position", [
+      "Cliquez sur l'icône " + puce("à gauche de l'adresse") + " du site.",
+      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ".",
+      "Cliquez sur Réessayer."
+    ]);
+  }
+  $("guide-position").innerHTML = html;
+  $("guide-position").scrollIntoView({ block: "center" });
 }
 async function corriger() {
   const j = $("c-date").value, e = $("c-entree").value, so = $("c-sortie").value, r = $("c-raison").value.trim();
