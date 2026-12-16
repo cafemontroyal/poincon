@@ -83,6 +83,7 @@
       <button class="btn" id="b-code" onclick="validerCode()">Continuer</button>
       <div id="code-msg"></div>
       <button class="lien" onclick="changer()">← Ce n'est pas moi</button>
+      <button class="lien cache" id="b-oubli" style="float:right" onclick="codeOublie()">J'ai oublié mon code</button>
     </div>
   </section>
 
@@ -129,8 +130,23 @@
       <div id="demande-msg"></div>
     </div>
     <div class="carte">
+      <h2>Demander une correction de poinçon</h2>
+      <p class="aide" style="margin-top:0">Poinçon oublié ou mauvaise heure ? Inscrivez les bonnes heures. Alexandre approuve les corrections avant la paie.</p>
+      <label for="c-date">Jour du quart</label>
+      <input id="c-date" type="date">
+      <div class="rang">
+        <div><label for="c-entree">Heure d'arrivée</label><input id="c-entree" type="time"></div>
+        <div><label for="c-sortie">Heure de départ</label><input id="c-sortie" type="time"></div>
+      </div>
+      <label for="c-raison">Raison</label>
+      <textarea id="c-raison" rows="2" maxlength="600" placeholder="Ex. : j'ai oublié de poinçonner en partant."></textarea>
+      <button class="btn" onclick="corriger()">Envoyer la demande</button>
+      <div id="correction-msg"></div>
+    </div>
+
+    <div class="carte">
       <h2>Un problème avec l'appli ?</h2>
-      <p class="aide" style="margin-top:0">Regardez d'abord l'aide plus bas. Sinon, écrivez ce qui ne marche pas. Ce n'est pas lu sur le coup : pour une urgence, textez Alexandre.</p>
+      <p class="aide" style="margin-top:0">Regardez d'abord l'aide plus bas. Sinon, écrivez ce qui ne marche pas. C'est lu une fois par jour.</p>
       <textarea id="p-detail" rows="3" maxlength="900" placeholder="Ex. : le bouton Entrer ne répond pas depuis ce matin."></textarea>
       <button class="btn" onclick="signaler()">Signaler le problème</button>
       <div id="probleme-msg"></div>
@@ -141,14 +157,14 @@
   <section class="carte" id="c-aide">
     <h2>Aide</h2>
     <details><summary>J'ai oublié mon code</summary>
-      <p>Textez Alexandre. Il fait remettre votre code à zéro, puis vous en choisissez un nouveau ici.</p></details>
+      <p>Choisissez votre nom, puis touchez « J'ai oublié mon code ». Quand il sera remis à zéro, vous en choisirez un nouveau ici. En attendant, notez vos heures : vous pourrez demander la correction.</p></details>
     <details><summary>« La position est refusée »</summary>
       <p><b>iPhone :</b> Réglages → Confidentialité et sécurité → Service de localisation → Safari → « Lorsque l'app est active ». Puis revenez ici et réessayez.</p>
       <p><b>Android :</b> dans Chrome, touchez le cadenas à gauche de l'adresse → Autorisations → Position → Autoriser.</p></details>
     <details><summary>« Vous êtes à … m du restaurant » alors que je suis sur place</summary>
-      <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, textez Alexandre l'heure de votre arrivée : votre poinçon sera corrigé.</p></details>
+      <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, poinçonnez sur l'ordinateur de gérance (icône MRE en bas de l'écran), ou faites une « demande de correction » dans cette page.</p></details>
     <details><summary>J'ai oublié de poinçonner</summary>
-      <p>Textez Alexandre l'heure d'arrivée ou de départ. Le poinçon sera corrigé avant la paie.</p></details>
+      <p>Entrez avec votre code, puis remplissez « Demander une correction de poinçon ». La correction est approuvée avant la paie.</p></details>
     <details><summary>Mettre la page sur mon écran d'accueil</summary>
       <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ».</p>
       <p><b>Android (Chrome) :</b> les trois points en haut → « Ajouter à l'écran d'accueil ».</p></details>
@@ -208,7 +224,8 @@ function choisir(e) {
   $("code-titre").textContent = nouveau ? `Bonjour ${e.prenom} ! Choisissez votre code` : `Bonjour ${e.prenom} ! Votre code`;
   $("code-explic").textContent = nouveau
     ? "4 à 6 chiffres, que vous seul connaissez. Il remplace votre code de 7punches."
-    : "Code oublié ? Demandez à Alexandre de le remettre à zéro.";
+    : "";
+  $("b-oubli").classList.toggle("cache", nouveau); message("code-msg", "");
   $("code2").classList.toggle("cache", !nouveau);
   voir("v-code");
   $("code1").focus();
@@ -330,8 +347,23 @@ async function signaler() {
   if (t.length < 1) return message("probleme-msg", "Écrivez ce qui ne marche pas.");
   try {
     await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
-    message("probleme-msg", "Problème signalé. Merci ! Pour une urgence, textez Alexandre.", true); $("p-detail").value = "";
+    message("probleme-msg", "Problème signalé. Merci !", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
+}
+async function corriger() {
+  const j = $("c-date").value, e = $("c-entree").value, so = $("c-sortie").value, r = $("c-raison").value.trim();
+  if (!j) return message("correction-msg", "Choisissez le jour du quart.");
+  if (!e && !so) return message("correction-msg", "Inscrivez au moins une heure : arrivée ou départ.");
+  try {
+    await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: j, fin: j,
+      detail: "[CORRECTION] Arrivée : " + (e || "inchangée") + " · Départ : " + (so || "inchangé") + (r ? " · Raison : " + r : "") });
+    message("correction-msg", "Demande de correction envoyée. Elle sera approuvée avant la paie.", true);
+    $("c-entree").value = ""; $("c-sortie").value = ""; $("c-raison").value = "";
+  } catch (err) { message("correction-msg", err.message); }
+}
+async function codeOublie() {
+  try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
+  catch (err) { message("code-msg", err.message); }
 }
 function changer() { clearTimeout(retour); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
