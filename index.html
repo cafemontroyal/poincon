@@ -113,6 +113,12 @@
     </div>
 
     <div class="carte">
+      <h2>Mes poinçons — 14 derniers jours</h2>
+      <div id="poincons">Chargement…</div>
+      <p class="aide">Vous seul voyez vos poinçons. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
+    </div>
+
+    <div class="carte">
       <h2>Faire une demande</h2>
       <label for="d-type">Type</label>
       <select id="d-type">
@@ -258,6 +264,7 @@ async function accueil() {
   message("poincon-msg", "");
   rafraichirEtat();
   chargerAnnonces();
+  chargerPoincons();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
   debutSemaine = new Date(auj); debutSemaine.setDate(auj.getDate() - auj.getDay());
   chargerHoraire();
@@ -305,7 +312,7 @@ async function poinconner() {
       b.textContent = "Envoi…";
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
     }
-    message("poincon-msg", m, true);
+    message("poincon-msg", m, true); chargerPoincons();
     if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 8000); }
   } catch (e) { b.textContent = texte; erreurCode(e); if (e.refus) guidePosition(); }
   finally { b.disabled = false; rafraichirEtat(); }
@@ -350,6 +357,21 @@ async function signaler() {
     await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
     message("probleme-msg", "Problème signalé. Merci !", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
+}
+async function chargerPoincons() {
+  $("poincons").textContent = "Chargement…";
+  try {
+    const { poincons } = await api({ action: "poincons", employe_id: moi.employe_id, code, jours: 14 });
+    if (!poincons || !poincons.length) { $("poincons").innerHTML = `<div class="quart"><span class="r">Aucun poinçon dans les 14 derniers jours.</span></div>`; return; }
+    const hm = (h) => { const m = Math.round(Number(h) * 60); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+    let total = 0;
+    const lignes = poincons.map((p) => {
+      if (p.heures != null) total += Number(p.heures);
+      const j = new Date(p.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
+      return `<div class="quart"><span>${echapper(j)} <span class="r">${echapper(p.role || "")}</span></span><span>${heure(p.entree)}–${p.sortie ? heure(p.sortie) : "en cours"}${p.heures != null ? " · <b>" + hm(p.heures) + "</b>" : ""}</span></div>`;
+    }).join("");
+    $("poincons").innerHTML = lignes + `<div class="quart moi"><span>Total</span><span>${hm(total)}</span></div>`;
+  } catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
 }
 // Guide pas à pas quand le téléphone refuse la position, selon l'appareil.
 function guidePosition() {
