@@ -43,6 +43,8 @@
   label { font-size:14px; color:var(--gris); display:block; margin-bottom:4px; }
   .cache { display:none; }
   .aide { font-size:14px; color:var(--gris); margin-top:10px; }
+  .gains { font-size:13px; color:var(--gris); margin-top:5px; line-height:1.5; }
+  .gains b { color:var(--encre); }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
   summary { font-weight:600; cursor:pointer; }
@@ -109,9 +111,13 @@
     </div>
 
     <div class="carte">
-      <h2>Mes poinçons — 14 derniers jours</h2>
+      <h2>Mes poinçons</h2>
+      <div class="rang">
+        <button class="lien" onclick="periode(1)">← Période d'avant</button>
+        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
+      </div>
       <div id="poincons">Chargement…</div>
-      <p class="aide">Vous seul voyez vos poinçons. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
+      <p class="aide">Même période de paie que « Ma paie » plus haut. Vous seul voyez vos poinçons. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
     </div>
 
     <div class="carte" id="c-annonces">
@@ -369,20 +375,43 @@ async function signaler() {
     message("probleme-msg", "Problème signalé. Merci !", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
 }
+let mesPoincons = null;
 async function chargerPoincons() {
   $("poincons").textContent = "Chargement…";
-  try {
-    const { poincons } = await api({ action: "poincons", employe_id: moi.employe_id, code, jours: 14 });
-    if (!poincons || !poincons.length) { $("poincons").innerHTML = `<div class="quart"><span class="r">Aucun poinçon dans les 14 derniers jours.</span></div>`; return; }
-    const hm = (h) => { const m = Math.round(Number(h) * 60); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
-    let total = 0;
-    const lignes = poincons.map((p) => {
-      if (p.heures != null) total += Number(p.heures);
-      const j = new Date(p.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
-      return `<div class="quart"><span>${echapper(j)} <span class="r">${echapper(p.role || "")}</span></span><span>${heure(p.entree)}–${p.sortie ? heure(p.sortie) : "en cours"}${p.heures != null ? " · <b>" + hm(p.heures) + "</b>" : ""}</span></div>`;
-    }).join("");
-    $("poincons").innerHTML = lignes + `<div class="quart moi"><span>Total</span><span>${hm(total)}</span></div>`;
-  } catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+  try { ({ poincons: mesPoincons } = await api({ action: "poincons", employe_id: moi.employe_id, code, jours: 62 })); afficherPoincons(); }
+  catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+// Poinçons de la période de paie choisie, divisés par semaine (dimanche au samedi), avec le total de chaque semaine.
+function afficherPoincons() {
+  const p = paie && paie.periodes && paie.periodes[iPeriode];
+  if (!mesPoincons || !p) return;
+  const plus = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  let html = `<div class="jour" style="text-transform:none">Période du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>`, totalPeriode = 0;
+  for (const debut of [p.debut, plus(p.debut, 7)]) {
+    const fin = plus(debut, 6);
+    const lignes = mesPoincons.filter((x) => x.jour >= debut && x.jour <= fin).sort((a, b) => a.entree < b.entree ? -1 : 1);
+    let total = 0, brutS = 0, tipS = 0, tipManque = false;
+    html += `<div class="jour" style="text-transform:none;font-weight:400;color:var(--gris)">Semaine du ${jourCourt(debut)} au ${jourCourt(fin)}</div>`;
+    html += lignes.length ? lignes.map((x) => {
+      if (x.heures != null) total += Number(x.heures);
+      const j = new Date(x.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
+      let gains = "";
+      if (x.heures != null && x.brut_cents != null && Number(x.heures) > 0) {
+        const h = Number(x.heures), brut = Number(x.brut_cents), tip = x.pourboires_cents == null ? null : Number(x.pourboires_cents);
+        brutS += brut; if (tip == null) tipManque = true; else tipS += tip;
+        gains = `<div class="gains">Salaire <b>${argent(brut)}</b> (${argent(x.taux_cents)}/h) · Pourboires <b>${tip == null ? "à venir" : argent(tip)}</b><br>` +
+          (tip == null ? `Total de la journée : ${argent(brut)} + pourboires à venir`
+                       : `Total de la journée : <b>${argent(brut + tip)}</b>, soit <b>${argent((brut + tip) / h)}/h</b> avec les pourboires`) + `</div>`;
+      }
+      return `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><span>${echapper(j)} <span class="r">${echapper(x.role || "")}</span></span><span>${heure(x.entree)}–${x.sortie ? heure(x.sortie) : "en cours"}${x.heures != null ? " · <b>" + hmin(x.heures) + "</b>" : ""}</span></div>${gains}</div>`;
+    }).join("") : `<div class="quart"><span class="r">Aucun poinçon</span></div>`;
+    html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b></span><span><b>${hmin(total)}</b></span></div>` +
+      (total > 0 ? `<div class="gains">Salaire <b>${argent(brutS)}</b> · Pourboires <b>${argent(tipS)}${tipManque ? " + à venir" : ""}</b>` +
+        (tipManque ? "" : ` · <b>${argent((brutS + tipS) / total)}/h</b> avec les pourboires`) + `</div>` : "") + `</div>`;
+    totalPeriode += total;
+  }
+  html += `<div class="quart moi"><span>Total de la période</span><span>${hmin(totalPeriode)}</span></div>`;
+  $("poincons").innerHTML = html;
 }
 // ---- Ma paie : par période de 2 semaines (dimanche au samedi), puis par semaine, comme dans 7shifts ----
 let paie = null, iPeriode = 0;
@@ -391,7 +420,7 @@ const hmin = (h) => { const m = Math.round(Number(h) * 60); return Math.floor(m 
 const jourCourt = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
 async function chargerPaie() {
   $("paie").textContent = "Chargement…";
-  try { ({ paie } = await api({ action: "paie", employe_id: moi.employe_id, code, periodes: 6 })); iPeriode = 0; afficherPaie(); }
+  try { ({ paie } = await api({ action: "paie", employe_id: moi.employe_id, code, periodes: 4 })); iPeriode = 0; afficherPaie(); }
   catch (e) { $("paie").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
 }
 function periode(n) {
@@ -399,6 +428,7 @@ function periode(n) {
   iPeriode = Math.min(Math.max(iPeriode + n, 0), paie.periodes.length - 1); afficherPaie();
 }
 function afficherPaie() {
+  afficherPoincons();
   const p = paie && paie.periodes && paie.periodes[iPeriode];
   if (!p) { $("paie").innerHTML = `<div class="quart"><span class="r">Aucune donnée.</span></div>`; return; }
   const sem = (paie.semaines || []).filter((s) => s.periode === p.debut).sort((a, b) => a.semaine < b.semaine ? -1 : 1);
