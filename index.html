@@ -99,6 +99,16 @@
     </div>
 
     <div class="carte">
+      <h2>Ma paie</h2>
+      <div class="rang">
+        <button class="lien" onclick="periode(1)">← Période d'avant</button>
+        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
+      </div>
+      <div id="paie">Chargement…</div>
+      <p class="aide">Vous seul voyez ces chiffres. Le salaire est une estimation brute (heures × taux), avant les retenues : le montant officiel est celui du talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
+    </div>
+
+    <div class="carte">
       <h2>Mes poinçons — 14 derniers jours</h2>
       <div id="poincons">Chargement…</div>
       <p class="aide">Vous seul voyez vos poinçons. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
@@ -265,6 +275,7 @@ async function accueil() {
   rafraichirEtat();
   chargerAnnonces();
   chargerPoincons();
+  chargerPaie();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
   debutSemaine = new Date(auj); debutSemaine.setDate(auj.getDate() - auj.getDay());
   chargerHoraire();
@@ -312,7 +323,7 @@ async function poinconner() {
       b.textContent = "Envoi…";
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
     }
-    message("poincon-msg", m, true); chargerPoincons();
+    message("poincon-msg", m, true); chargerPoincons(); chargerPaie();
     if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 20000); }
   } catch (e) { b.textContent = texte; erreurCode(e); if (e.refus) guidePosition(); }
   finally { b.disabled = false; rafraichirEtat(); }
@@ -372,6 +383,38 @@ async function chargerPoincons() {
     }).join("");
     $("poincons").innerHTML = lignes + `<div class="quart moi"><span>Total</span><span>${hm(total)}</span></div>`;
   } catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+// ---- Ma paie : par période de 2 semaines (dimanche au samedi), puis par semaine, comme dans 7shifts ----
+let paie = null, iPeriode = 0;
+const argent = (c) => c == null ? "à venir" : (Number(c) / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
+const hmin = (h) => { const m = Math.round(Number(h) * 60); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+const jourCourt = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
+async function chargerPaie() {
+  $("paie").textContent = "Chargement…";
+  try { ({ paie } = await api({ action: "paie", employe_id: moi.employe_id, code, periodes: 6 })); iPeriode = 0; afficherPaie(); }
+  catch (e) { $("paie").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+function periode(n) {
+  if (!paie || !paie.periodes) return;
+  iPeriode = Math.min(Math.max(iPeriode + n, 0), paie.periodes.length - 1); afficherPaie();
+}
+function afficherPaie() {
+  const p = paie && paie.periodes && paie.periodes[iPeriode];
+  if (!p) { $("paie").innerHTML = `<div class="quart"><span class="r">Aucune donnée.</span></div>`; return; }
+  const sem = (paie.semaines || []).filter((s) => s.periode === p.debut).sort((a, b) => a.semaine < b.semaine ? -1 : 1);
+  const total = Number(p.brut_cents) + Number(p.pourboires_cents || 0);
+  const ligne = (a, b, fort) => `<div class="quart${fort ? " moi" : ""}"><span>${a}</span><span>${b}</span></div>`;
+  $("paie").innerHTML =
+    `<div class="jour" style="text-transform:none">Période du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>` +
+    ligne("Heures", "<b>" + hmin(p.heures) + "</b>") +
+    ligne("Salaire brut", "<b>" + argent(p.brut_cents) + "</b>") +
+    ligne("Pourboires", "<b>" + (p.pourboires_cents == null ? "à venir" : argent(p.pourboires_cents) + (p.pourboires_complets ? "" : " + à venir")) + "</b>") +
+    ligne("Total gagné", argent(total) + (p.pourboires_complets ? "" : " + pourboires à venir"), true) +
+    sem.map((s) => {
+      const fin = new Date(s.semaine + "T12:00:00"); fin.setDate(fin.getDate() + 6);
+      return `<div class="jour" style="text-transform:none;font-weight:400;color:var(--gris)">Semaine du ${jourCourt(s.semaine)} au ${fin.toLocaleDateString("fr-CA", { day: "numeric", month: "short" })}</div>` +
+        ligne(hmin(s.heures) + ` <span class="r">· salaire ${argent(s.brut_cents)}</span>`, "pourboires " + argent(s.pourboires_cents));
+    }).join("");
 }
 // Guide pas à pas quand le téléphone refuse la position, selon l'appareil.
 function guidePosition() {
