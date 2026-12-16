@@ -94,7 +94,8 @@
       <p class="etat" id="etat"></p>
       <button class="btn gros" id="b-poincon" onclick="poinconner()">Entrer</button>
       <div id="poincon-msg"></div>
-      <p class="aide" id="aide-poincon">Le poinçon se fait sur place : votre téléphone doit partager sa position.</p>
+      <div id="guide-position"></div>
+      <p class="aide" id="aide-poincon">Le poinçon se fait sur place. La première fois, le téléphone demande la permission d'utiliser votre position : touchez « Autoriser ».</p>
     </div>
 
     <div class="carte" id="c-annonces">
@@ -285,14 +286,14 @@ function position() {
     if (!navigator.geolocation) return non(new Error("Ce téléphone ne donne pas sa position."));
     navigator.geolocation.getCurrentPosition(
       (p) => ok(p.coords),
-      (e) => non(new Error(e.code === 1
-        ? "La position est refusée. Autorisez la localisation pour cette page dans les réglages du téléphone, puis réessayez."
-        : "Position introuvable. Sortez du sous-sol ou activez le Wi-Fi, puis réessayez.")),
+      (e) => { const err = new Error(e.code === 1
+        ? "La position est refusée sur ce téléphone. Suivez les étapes ci-dessous."
+        : "Position introuvable. Activez le Wi-Fi, approchez-vous d'une fenêtre, puis réessayez."); err.refus = e.code === 1; non(err); },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 }
 async function poinconner() {
-  const b = $("b-poincon"); b.disabled = true; message("poincon-msg", "");
+  const b = $("b-poincon"); b.disabled = true; message("poincon-msg", ""); $("guide-position").innerHTML = "";
   const texte = b.textContent; b.textContent = "Position…";
   try {
     let m;
@@ -306,7 +307,7 @@ async function poinconner() {
     }
     message("poincon-msg", m, true);
     if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 8000); }
-  } catch (e) { b.textContent = texte; erreurCode(e); }
+  } catch (e) { b.textContent = texte; erreurCode(e); if (e.refus) guidePosition(); }
   finally { b.disabled = false; rafraichirEtat(); }
 }
 async function chargerAnnonces() {
@@ -349,6 +350,33 @@ async function signaler() {
     await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
     message("probleme-msg", "Problème signalé. Merci !", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
+}
+// Guide pas à pas quand le téléphone refuse la position, selon l'appareil.
+function guidePosition() {
+  const ua = navigator.userAgent || "";
+  const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const etapes = iphone ? [
+    "Ouvrez l'app <b>Réglages</b> du iPhone.",
+    "Touchez <b>Confidentialité et sécurité</b>, puis <b>Service de localisation</b>. Il doit être <b>activé</b>.",
+    "Dans la même liste, touchez <b>Sites web Safari</b> (ou <b>Safari</b>), puis choisissez <b>Lorsque l'app est active</b>.",
+    "Revenez dans cette page et touchez <b>Réessayer</b>. Quand le iPhone demande la permission, touchez <b>Autoriser</b>."
+  ] : android ? [
+    "En haut de l'écran, à gauche de l'adresse du site, touchez la <b>petite icône</b> (cadenas ou réglages).",
+    "Touchez <b>Autorisations</b>, puis <b>Position</b>, et choisissez <b>Autoriser</b>.",
+    "Si rien ne change : ouvrez les <b>Paramètres</b> du téléphone, touchez <b>Position</b> (ou Localisation) et activez-la.",
+    "Revenez dans cette page et touchez <b>Réessayer</b>."
+  ] : [
+    "À gauche de l'adresse du site, cliquez sur la <b>petite icône</b> (cadenas ou réglages).",
+    "Mettez <b>Position</b> à <b>Autoriser</b>.",
+    "Cliquez sur <b>Réessayer</b>."
+  ];
+  $("guide-position").innerHTML = `<div class="msg" style="background:#fff7e0;color:#4a3b00">
+    <b>Pour autoriser la position${iphone ? " sur iPhone" : android ? " sur Android" : ""} :</b>
+    <ol style="margin:8px 0 10px 20px;padding:0">${etapes.map((e) => `<li style="margin-bottom:6px">${e}</li>`).join("")}</ol>
+    <button class="btn" onclick="poinconner()">Réessayer</button>
+    <p style="margin:10px 0 0;font-size:14px">Vous ne voulez pas partager votre position ? Poinçonnez sur l'ordinateur de gérance : icône <b>MRE</b> en bas de l'écran.</p>
+  </div>`;
 }
 async function corriger() {
   const j = $("c-date").value, e = $("c-entree").value, so = $("c-sortie").value, r = $("c-raison").value.trim();
