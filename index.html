@@ -199,6 +199,18 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
+const VERSION = "2026-12-16-h";
+// Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
+async function verifierVersion() {
+  try {
+    const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim();
+    if (v && v !== VERSION && !moi && sessionStorage.getItem("mre_maj") !== v) {
+      sessionStorage.setItem("mre_maj", v);
+      location.replace(location.pathname + "?" + (new URLSearchParams(location.search).has("poste") ? "poste=1&" : "") + "maj=" + encodeURIComponent(v));
+    }
+  } catch (e) {}
+}
+setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
 let moi = null;          // { employe_id, prenom, initiale, a_un_code }
 let code = null;
 let debutSemaine = null; // Date (dimanche)
@@ -395,17 +407,20 @@ function afficherPoincons() {
     html += lignes.length ? lignes.map((x) => {
       if (x.heures != null) total += Number(x.heures);
       const j = new Date(x.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
-      let gains = "";
+      const temps = `${heure(x.entree)} – ${x.sortie ? heure(x.sortie) : "en cours"}${x.heures != null ? " · " + hmin(x.heures) : ""}`;
+      let droite = x.sortie ? "" : "en cours", gains = "";
       if (x.heures != null && x.brut_cents != null && Number(x.heures) > 0) {
         const h = Number(x.heures), brut = Number(x.brut_cents), tip = x.pourboires_cents == null ? null : Number(x.pourboires_cents);
         brutS += brut; if (tip == null) tipManque = true; else tipS += tip;
-        gains = `<div class="gains">Salaire <b>${argent(brut)}</b> (${argent(x.taux_cents)}/h) · Pourboires <b>${tip == null ? "à venir" : argent(tip)}</b><br>` +
-          (tip == null ? `Total de la journée : ${argent(brut)} + pourboires à venir`
-                       : `Total de la journée : <b>${argent(brut + tip)}</b>, soit <b>${argent((brut + tip) / h)}/h</b> avec les pourboires`) + `</div>`;
+        droite = `<b style="font-size:17px">${argent(brut + (tip || 0))}</b>${tip == null ? `<br><span class="r" style="font-size:12px">+ pourboires à venir</span>` : ""}`;
+        gains = `<div class="gains">Salaire <b>${argent(brut)}</b> à ${argent(x.taux_cents)}/h` +
+          (tip == null ? ` · Pourboires <b>à venir</b>` : ` · Pourboires <b>${argent(tip)}</b><br>Avec les pourboires : <b>${argent((brut + tip) / h)} de l'heure</b>`) + `</div>`;
       }
-      return `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><span>${echapper(j)} <span class="r">${echapper(x.role || "")}</span></span><span>${heure(x.entree)}–${x.sortie ? heure(x.sortie) : "en cours"}${x.heures != null ? " · <b>" + hmin(x.heures) + "</b>" : ""}</span></div>${gains}</div>`;
+      return `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">` +
+        `<span><b>${echapper(j)}</b> <span class="r">${echapper(x.role || "")}</span><br><span class="r">${temps}</span></span>` +
+        `<span style="text-align:right">${droite}</span></div>${gains}</div>`;
     }).join("") : `<div class="quart"><span class="r">Aucun poinçon</span></div>`;
-    html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b></span><span><b>${hmin(total)}</b></span></div>` +
+    html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b> <span class="r">${hmin(total)}</span></span><span><b>${total > 0 ? argent(brutS + tipS) : ""}</b></span></div>` +
       (total > 0 ? `<div class="gains">Salaire <b>${argent(brutS)}</b> · Pourboires <b>${argent(tipS)}${tipManque ? " + à venir" : ""}</b>` +
         (tipManque ? "" : ` · <b>${argent((brutS + tipS) / total)}/h</b> avec les pourboires`) + `</div>` : "") + `</div>`;
     totalPeriode += total;
