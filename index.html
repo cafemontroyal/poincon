@@ -246,7 +246,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-u";
+const VERSION = "2026-12-17-v";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -392,7 +392,14 @@ async function poinconner(dejaPrevenu) {
       ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
     }
     message("poincon-msg", m, true); chargerPoincons(); chargerPaie();
-    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, 20000); }
+    // La veille peut poser une question sur ce poinçon : l'afficher tout de suite.
+    await chargerMessages();
+    const q = courrier && courrier.verifications.find((v) => v.jour === ymd(new Date()));
+    if (q) {
+      message("poincon-msg", m + " Une question sur ce poinçon vous attend dans « Mes messages ».", true);
+      setTimeout(() => $("m-questions").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    }
+    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, q ? 90000 : 20000); }
   } catch (e) {
     b.textContent = texte;
     if (e.refus) { message("poincon-msg", ""); guidePosition(); }
