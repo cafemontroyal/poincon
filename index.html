@@ -33,7 +33,8 @@
   .msg.err { background:#f8e4e2; color:#7d211c; }
   .etat { font-size:16px; color:var(--gris); margin:0 0 14px; }
   .etat b { color:var(--encre); }
-  .jour { margin:14px 0 6px; font-weight:600; color:var(--vert); text-transform:capitalize; }
+  .jour { margin:14px 0 6px; font-weight:600; color:var(--vert); }
+  .jour::first-letter, .question .q-jour::first-letter, .hjour h3 > span:first-child::first-letter { text-transform:uppercase; }
   .quart { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:9px; background:#f7f4ee; margin-bottom:6px; font-size:15px; }
   .quart.moi { background:#dff0e5; font-weight:600; }
   .quart .r { color:var(--gris); font-weight:400; }
@@ -53,7 +54,7 @@
   .bulle.moi { background:#dff0e5; margin-left:auto; border-bottom-right-radius:4px; }
   .bulle.neuf { box-shadow:inset 4px 0 0 var(--rouge); }
   .question { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:14px; margin-bottom:12px; }
-  .question .q-jour { font-weight:600; color:var(--vert); text-transform:capitalize; margin-bottom:4px; }
+  .question .q-jour { font-weight:600; color:var(--vert); margin-bottom:4px; }
   .question .btn { padding:13px; font-size:17px; }
   .btn.gris { background:#8a8a84; }
   .onglets { display:flex; gap:6px; margin:0 0 12px; }
@@ -88,12 +89,16 @@
   .grille td.non { background:#f6d8d5; } .grille td.oui { background:#dff0e5; } .grille td.pl { background:#fff7e0; }
   .demande-g { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:12px; margin-bottom:10px; }
   .hjour { border-top:1px solid #ece6d9; padding:10px 0; }
-  .hjour h3 { font-size:15px; margin:0 0 6px; color:var(--vert); text-transform:capitalize; display:flex; justify-content:space-between; }
+  .hjour h3 { font-size:15px; margin:0 0 6px; color:var(--vert); display:flex; justify-content:space-between; gap:8px; }
+  .hjour > .meta { font-size:13px; color:var(--gris); }
+  .hq > div > span:last-child { white-space:nowrap; }
   .hq { background:#f6f3ec; border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:15px; }
   .hq.brouillon { background:#fff; border:1px dashed #b9b2a4; }
   .hq .meta { font-size:13px; color:var(--gris); }
   .hq .conf { font-size:13px; color:var(--rouge); }
   .alerte { font-size:13px; color:var(--rouge); margin:2px 0 6px; }
+  .conf { font-size:13px; color:var(--rouge); margin-top:4px; }
+  .xform { background:#f7f4ee; border-radius:10px; padding:10px 12px; margin:6px 0 10px; }
   .hform { background:#f1ede4; border-radius:10px; padding:10px; margin:6px 0; }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
@@ -245,6 +250,16 @@
       <div id="horaire"></div>
     </div>
 
+    <div class="carte" id="c-echanges">
+      <h2>Échanger un quart<span id="x-pastille" class="pastille cache"></span></h2>
+      <div id="x-offerts"></div>
+      <div id="x-prends"></div>
+      <div class="jour">Mes quarts à venir</div>
+      <div id="x-jours">Chargement…</div>
+      <div id="x-msg"></div>
+      <p class="aide">Tu ne peux pas venir ? Offre ton quart à un collègue ou à toute l'équipe. Il reste à toi tant que la gérance n'a pas approuvé l'échange : tu es avisé dans l'appli et par texto.</p>
+    </div>
+
     <div class="carte" id="c-gerance" style="display:none">
       <h2>Gérance — à approuver<span id="g-pastille" class="pastille cache"></span></h2>
       <div id="g-demandes"></div>
@@ -294,10 +309,9 @@
 
     <div class="carte">
       <h2>Faire une demande</h2>
-      <p class="aide" style="margin-top:0">Pour un congé ou tes disponibilités, utilise « Mes disponibilités et congés », juste au-dessus.</p>
+      <p class="aide" style="margin-top:0">Pour un congé ou tes disponibilités, utilise « Mes disponibilités et congés » ; pour donner ou prendre un quart, « Échanger un quart ».</p>
       <label for="d-type">Type</label>
       <select id="d-type">
-        <option value="echange">Échange de quart</option>
         <option value="autre">Autre</option>
       </select>
       <div class="rang">
@@ -305,7 +319,7 @@
         <div><label for="d-fin">Au</label><input id="d-fin" type="date"></div>
       </div>
       <label for="d-detail">Détails</label>
-      <textarea id="d-detail" rows="3" maxlength="1000" placeholder="Ex. : rendez-vous, avec qui j'échange…"></textarea>
+      <textarea id="d-detail" rows="3" maxlength="1000" placeholder="Ex. : une question pour Alexandre…"></textarea>
       <button class="btn" onclick="demander()">Envoyer à Alexandre</button>
       <div id="demande-msg"></div>
     </div>
@@ -369,7 +383,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-aa";
+const VERSION = "2026-12-17-ab";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -467,6 +481,7 @@ async function accueil() {
   chargerDispos();
   chargerGerance();
   chargerHoraireG();
+  chargerEchanges();
   chargerPoincons();
   chargerPaie();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
@@ -781,7 +796,8 @@ async function chargerGerance() {
   try { d = await api({ action: "gerance_dispos", employe_id: moi.employe_id, code }); }
   catch (e) { $("c-gerance").style.display = "none"; return; }
   $("c-gerance").style.display = "";
-  const n = d.dispos_en_attente.length + d.conges_en_attente.length;
+  const ea = d.echanges_en_attente || [], eo = d.echanges_offerts || [];
+  const n = d.dispos_en_attente.length + d.conges_en_attente.length + ea.length;
   $("g-pastille").textContent = n; $("g-pastille").classList.toggle("cache", !n);
   const plage = (c) => `${dateCourte(c.debut)}${c.fin !== c.debut ? " au " + dateCourte(c.fin) : ""}${c.de ? ", " + hmTexte(c.de) + " à " + hmTexte(c.a) : ""}`;
   const boutons = (genre, idD) => `<input type="text" id="gn-${genre}-${idD}" maxlength="300" placeholder="Note à l'employé (facultatif)" style="margin-top:8px;font-size:14px">` +
@@ -798,6 +814,15 @@ async function chargerGerance() {
       `${p.note ? "<br><i>" + echapper(p.note) + "</i>" : ""}<table class="grille" style="margin-top:6px"><tr><th></th><th>Avant</th><th>Demandé</th></tr>${lignes}</table>` +
       `${p.conflits ? `<div class="msg err" style="margin-top:6px">En conflit avec l'horaire : ${echapper(p.conflits)}.</div>` : ""}${boutons("dispo", p.id)}</div>`;
   }).join("");
+  h = ea.map((x) => `<div class="demande-g"><b>Échange — ${echapper(x.preneur)} prend le quart de ${echapper(x.de)}</b><br>${echapper(x.resume)}` +
+    `${x.note ? "<br><i>" + echapper(x.note) + "</i>" : ""}` +
+    `<div class="aide" style="margin:4px 0 0">${echapper(x.roles || "")} · ${String(x.heures).replace(".", ",")} h · coût ${dollarsC(x.cout_avant_cents)} → ${dollarsC(x.cout_apres_cents)}</div>` +
+    (Number(x.semaine_preneur) > 40 ? `<div class="msg err" style="margin-top:6px">${echapper(x.preneur)} serait à ${String(x.semaine_preneur).replace(".", ",")} h cette semaine : plus de 40 h, temps supplémentaire.</div>`
+      : `<div class="aide" style="margin:2px 0 0">${echapper(x.preneur)} serait à ${String(x.semaine_preneur).replace(".", ",")} h cette semaine.</div>`) +
+    (x.conflits ? `<div class="msg err" style="margin-top:6px">Pour ${echapper(x.preneur)} : ${echapper(x.conflits)}.</div>` : "") +
+    `${boutons("echange", x.id)}</div>`).join("") + h;
+  if (eo.length) h += `<div class="aide" style="margin:8px 0 4px"><b>Quarts offerts, sans preneur encore</b></div>` + eo.map((x) =>
+    `<div class="quart" style="display:block"><b>${echapper(x.resume)}</b> <span class="r">— ${echapper(x.qui)}, ${x.pour ? "à " + echapper(x.pour) : "à l'équipe"}</span></div>`).join("");
   $("g-demandes").innerHTML = h || `<p class="aide" style="margin:0">Rien à approuver.</p>`;
   $("g-conges").innerHTML = d.conges_a_venir.length ? d.conges_a_venir.map((c) =>
     `<div class="quart"><span>${echapper(c.qui)} <span class="r">${echapper(c.motif || "")}</span></span><span>${plage(c)}${c.conflits ? " ⚠️" : ""}</span></div>`).join("") : `<p class="aide" style="margin:0">Aucun.</p>`;
@@ -810,7 +835,62 @@ async function decider(genre, idD, ok) {
   try {
     const { message: m } = await api({ action: "gerance_decider", employe_id: moi.employe_id, code, genre, id: idD, ok, note: ($("gn-" + genre + "-" + idD) || {}).value || "" });
     message("g-msg", m, true); await chargerGerance();
+    if (genre === "echange") { chargerHoraire(); chargerHoraireG(); chargerEchanges(); }
   } catch (e) { message("g-msg", e.message); }
+}
+// ---- échanges de quarts (17 déc. 2026) : offrir, prendre, retirer ; la gérance approuve ----
+let echanges = null, formEchange = null;
+async function chargerEchanges() {
+  if (!moi || !code) return;
+  try { echanges = await api({ action: "echanges", employe_id: moi.employe_id, code }); afficherEchanges(); }
+  catch (e) { $("x-jours").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+function afficherEchanges() {
+  const d = echanges; if (!d) return;
+  const bloque = (c) => c && /chevauche|en congé/.test(c);
+  $("x-offerts").innerHTML = (d.offerts || []).length ? `<div class="jour">Quarts offerts</div>` + d.offerts.map((o) =>
+    `<div class="demande-g"><b>${echapper(o.qui)}</b> ${o.pour_moi ? "te l'offre" : "l'offre à l'équipe"}<br>${echapper(o.resume)}` +
+    (o.note ? `<br><i>${echapper(o.note)}</i>` : "") +
+    (o.conflits ? `<div class="conf">⚠️ Pour toi : ${echapper(o.conflits)}${bloque(o.conflits) ? " — tu ne peux pas le prendre." : ""}</div>` : "") +
+    (bloque(o.conflits) ? "" : `<div><button class="mini" onclick="prendreEchange(${o.id}, this)">Je le prends</button></div>`) + `</div>`).join("") : "";
+  $("x-prends").innerHTML = (d.je_prends || []).length ? `<div class="jour">En attente de la gérance</div>` + d.je_prends.map((o) =>
+    `<div class="quart" style="display:block"><b>${echapper(o.resume)}</b> <span class="r">— quart de ${echapper(o.qui)}</span><br>` +
+    `<a href="#" onclick="annulerEchange(${o.id}, this);return false">Je ne le prends plus</a></div>`).join("") : "";
+  const nb = (d.offerts || []).filter((o) => !bloque(o.conflits)).length;
+  $("x-pastille").textContent = nb; $("x-pastille").classList.toggle("cache", !nb);
+  const coll = d.collegues || [];
+  $("x-jours").innerHTML = (d.mes_jours || []).length ? d.mes_jours.map((j) => {
+    const x = j.echange;
+    let bas = "";
+    if (x && x.statut === "pris") bas = `<div class="conf" style="color:var(--vert)">${echapper(x.preneur)} veut le prendre : en attente de la gérance. Le quart reste à toi d'ici là.</div>` +
+      `<a href="#" onclick="annulerEchange(${x.id}, this);return false">Retirer mon offre</a>`;
+    else if (x) bas = `<div class="aide" style="margin:2px 0">Offert ${x.pour ? "à " + echapper(x.pour.replace(/\.$/, "")) : "à toute l'équipe"}${x.note ? " — « " + echapper(x.note) + " »" : ""}. Personne ne l'a encore pris.</div>` +
+      `<a href="#" onclick="annulerEchange(${x.id}, this);return false">Retirer mon offre</a>`;
+    else if (formEchange === j.jour) bas = `<div class="xform"><label for="x-pour" style="margin-top:0">À qui ?</label>` +
+      `<select id="x-pour"><option value="">Toute l'équipe</option>${coll.map((c) => `<option value="${c.id}">${echapper(c.qui)}</option>`).join("")}</select>` +
+      `<label for="x-note">Raison (facultatif)</label><input id="x-note" type="text" maxlength="300" placeholder="Ex. : rendez-vous chez le médecin">` +
+      `<div class="rang" style="margin-top:8px"><button class="btn" onclick="offrirEchange('${j.jour}', this)">Offrir ce quart</button><button class="btn gris" onclick="formEchange=null;afficherEchanges()">Annuler</button></div></div>`;
+    else bas = `<a href="#" onclick="formEchange='${j.jour}';afficherEchanges();return false">Offrir ce quart</a>`;
+    return `<div class="quart" style="display:block"><b>${echapper(j.resume)}</b><br>${bas}</div>`;
+  }).join("") : `<p class="aide" style="margin:0">Aucun quart publié dans les 3 prochaines semaines.</p>`;
+}
+async function offrirEchange(jourCle, btn) {
+  btn.disabled = true;
+  try {
+    const { message: m } = await api({ action: "echange_offrir", employe_id: moi.employe_id, code, jour: jourCle,
+      pour: $("x-pour").value ? Number($("x-pour").value) : null, note: $("x-note").value });
+    formEchange = null; message("x-msg", m, true); await chargerEchanges();
+  } catch (e) { message("x-msg", e.message); btn.disabled = false; }
+}
+async function prendreEchange(idE, btn) {
+  btn.disabled = true;
+  try { const { message: m } = await api({ action: "echange_prendre", employe_id: moi.employe_id, code, id: idE }); message("x-msg", m, true); await chargerEchanges(); }
+  catch (e) { message("x-msg", e.message); btn.disabled = false; }
+}
+async function annulerEchange(idE, lien) {
+  lien.style.pointerEvents = "none";
+  try { const { message: m } = await api({ action: "echange_annuler", employe_id: moi.employe_id, code, id: idE }); message("x-msg", m, true); await chargerEchanges(); }
+  catch (e) { message("x-msg", e.message); lien.style.pointerEvents = ""; }
 }
 // ---- annonces (17 déc. 2026 : confirmation de lecture, publication par la gérance) ----
 let annoncesData = null, minuterieEquipe = null;
@@ -1192,7 +1272,7 @@ async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; $("c-horaire-g").style.display = "none"; horaireG = null; semG = null; formQuart = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; $("c-horaire-g").style.display = "none"; horaireG = null; semG = null; formQuart = null; echanges = null; formEchange = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
