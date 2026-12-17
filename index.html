@@ -56,6 +56,23 @@
   .question .q-jour { font-weight:600; color:var(--vert); text-transform:capitalize; margin-bottom:4px; }
   .question .btn { padding:13px; font-size:17px; }
   .btn.gris { background:#8a8a84; }
+  .onglets { display:flex; gap:6px; margin:0 0 12px; }
+  .onglets button { flex:1; border:1px solid #ddd6c8; background:#fff; border-radius:10px; padding:10px; font-size:15px; color:var(--encre); }
+  .onglets button.actif { background:var(--vert2); color:#fff; border-color:var(--vert2); }
+  .conv { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:#fff; border:1px solid #ece6d9; border-radius:12px; padding:12px 14px; margin-bottom:8px; font-size:16px; color:var(--encre); }
+  .conv small { display:block; color:var(--gris); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:230px; }
+  .membre { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ece6d9; padding:10px 0; gap:8px; }
+  .membre .qui small { display:block; color:var(--gris); font-size:13px; }
+  .membre .gestes { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .membre .gestes a, .membre .gestes button { font-size:14px; padding:7px 10px; border-radius:9px; border:1px solid var(--vert2); color:var(--vert2); background:#fff; text-decoration:none; }
+  .point { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:5px; vertical-align:middle; }
+  .bulle .auteur { display:block; font-size:12px; font-weight:600; color:var(--vert); margin-bottom:2px; }
+  .annonce.importante { border-left-color:#c98a00; background:#fff7e0; border-radius:0 10px 10px 0; padding:10px 12px; }
+  .annonce h3 { font-size:16px; margin:0 0 4px; }
+  .annonce .corps { white-space:pre-wrap; }
+  .annonce .stats { font-size:13px; color:var(--gris); margin-top:6px; }
+  .mini { font-size:14px; padding:8px 12px; border-radius:9px; border:0; background:var(--vert2); color:#fff; margin:6px 6px 0 0; }
+  .mini.gris { background:#8a8a84; }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
   summary { font-weight:600; cursor:pointer; }
@@ -111,6 +128,27 @@
       <p class="aide" id="aide-poincon">Le poinçon se fait sur place. La première fois, le téléphone demande la permission d'utiliser votre position : touchez « Autoriser ».</p>
     </div>
 
+    <div class="carte cache" id="c-annonces">
+      <h2>Annonces<span id="a-pastille" class="pastille cache"></span></h2>
+      <div id="a-publier" class="cache">
+        <button class="lien" id="a-ouvrir" onclick="formAnnonce(true)">+ Publier une annonce</button>
+        <div id="a-form" class="cache" style="background:#f1ede4;border-radius:10px;padding:12px;margin:6px 0 12px">
+          <label for="a-titre">Titre</label><input id="a-titre" type="text" maxlength="120" placeholder="Ex. : Fermeture à 14 h dimanche">
+          <label for="a-texte" style="margin-top:8px">Texte</label><textarea id="a-texte" rows="4" maxlength="4000"></textarea>
+          <label for="a-cible" style="margin-top:8px">Pour qui</label>
+          <select id="a-cible"><option value="tous">Toute l'équipe</option><option value="aujourdhui">Ceux qui travaillent aujourd'hui</option><option value="cuisine">La cuisine</option><option value="service">Le service</option></select>
+          <label for="a-jours" style="margin-top:8px">Affichée pendant</label>
+          <select id="a-jours"><option value="0">Jusqu'à ce que je la retire</option><option value="1">1 jour</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select>
+          <label style="margin-top:10px;color:var(--encre);font-size:15px"><input type="checkbox" id="a-importante" style="width:auto;margin-right:6px">À lire absolument (chacun doit toucher « J'ai lu »)</label>
+          <label style="color:var(--encre);font-size:15px"><input type="checkbox" id="a-texto" style="width:auto;margin-right:6px">Envoyer aussi par texto</label>
+          <label style="color:var(--encre);font-size:15px"><input type="checkbox" id="a-epingler" style="width:auto;margin-right:6px">Épingler en haut</label>
+          <div class="rang" style="margin-top:8px"><button class="btn" onclick="publierAnnonce()">Publier</button><button class="btn gris" onclick="formAnnonce(false)">Annuler</button></div>
+        </div>
+      </div>
+      <div id="annonces"></div>
+      <div id="a-msg"></div>
+    </div>
+
     <div class="carte" id="c-messages">
       <h2>Mes messages<span id="m-pastille" class="pastille cache"></span></h2>
       <div id="m-questions"></div>
@@ -120,6 +158,28 @@
       <textarea id="m-texte" rows="2" maxlength="1000" placeholder="Ex. : j'ai oublié de poinçonner mardi, je suis partie à 15 h."></textarea>
       <button class="btn" id="m-envoyer" onclick="envoyerMessage()">Envoyer</button>
       <div id="m-msg"></div>
+    </div>
+
+    <div class="carte" id="c-equipe">
+      <h2>Équipe<span id="e-pastille" class="pastille cache"></span></h2>
+      <div class="onglets"><button id="o-disc" class="actif" onclick="ongletEquipe('disc')">Discussions</button><button id="o-annu" onclick="ongletEquipe('annu')">Annuaire</button></div>
+      <div id="e-disc">
+        <div id="e-liste"></div>
+        <div id="e-fil" class="cache">
+          <button class="lien" onclick="fermerConv()">← Toutes les discussions</button>
+          <h2 id="e-titre" style="margin:4px 0 10px"></h2>
+          <div id="e-messages"></div>
+          <textarea id="e-texte" rows="2" maxlength="1000" placeholder="Écris ton message…"></textarea>
+          <button class="btn" id="e-envoyer" onclick="ecrireConv()">Envoyer</button>
+        </div>
+        <p class="aide" id="e-aide">Écris à un collègue depuis l'annuaire, ou à toute l'équipe dans « Équipe ». La personne reçoit un texto si elle n'a pas lu ton message après 15 minutes (de 7 h à 21 h).</p>
+      </div>
+      <div id="e-annu" class="cache">
+        <label style="color:var(--encre);font-size:15px;margin-bottom:10px"><input type="checkbox" id="e-partage" style="width:auto;margin-right:6px" onchange="partagerTel(this.checked)">Montrer mon numéro de cellulaire à l'équipe</label>
+        <div id="e-membres">Chargement…</div>
+        <p class="aide">Le point vert : en service en ce moment. Les numéros s'affichent seulement pour ceux qui ont choisi de les montrer. La gérance voit tous les numéros.</p>
+      </div>
+      <div id="e-msg"></div>
     </div>
 
     <div class="carte">
@@ -152,11 +212,6 @@
       </div>
       <div id="paie">Chargement…</div>
       <p class="aide">Vous seul voyez ces chiffres. Le salaire est une estimation brute (heures × taux), avant les retenues : le montant officiel est celui du talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
-    </div>
-
-    <div class="carte" id="c-annonces">
-      <h2>Annonces</h2>
-      <div id="annonces"></div>
     </div>
 
     <div class="carte">
@@ -246,7 +301,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-v";
+const VERSION = "2026-12-17-w";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -340,6 +395,7 @@ async function accueil() {
   rafraichirEtat();
   chargerMessages();
   chargerAnnonces();
+  chargerEquipe();
   chargerPoincons();
   chargerPaie();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
@@ -477,13 +533,141 @@ async function envoyerMessage() {
   } catch (e) { message("m-msg", e.message); }
   finally { $("m-envoyer").disabled = false; $("m-envoyer").textContent = "Envoyer"; }
 }
+// ---- annonces (17 déc. 2026 : confirmation de lecture, publication par la gérance) ----
+let annoncesData = null, minuterieEquipe = null;
 async function chargerAnnonces() {
+  if (!moi || !code) return;
   try {
-    const { annonces } = await api({ action: "annonces", employe_id: moi.employe_id, code });
-    $("c-annonces").classList.toggle("cache", !annonces || !annonces.length);
-    $("annonces").innerHTML = (annonces || []).map((a) =>
-      `<div class="annonce">${echapper(a.texte ?? a.message ?? "")}<br><small>${a.publiee_le ? new Date(a.publiee_le).toLocaleDateString("fr-CA", { timeZone: FUSEAU }) : ""}</small></div>`).join("");
+    const d = await api({ action: "annonces2", employe_id: moi.employe_id, code });
+    annoncesData = d; afficherAnnonces();
+    // Une annonce ordinaire est lue dès qu'elle est affichée ; une « à lire absolument » demande un geste.
+    setTimeout(() => (d.annonces || []).filter((a) => !a.lu && !a.importante).forEach((a) =>
+      api({ action: "annonce_lue", employe_id: moi.employe_id, code, id: a.id }).then(() => { a.lu = true; afficherAnnonces(); }).catch(() => {})), 3000);
   } catch (e) { $("c-annonces").classList.add("cache"); }
+}
+function afficherAnnonces() {
+  const d = annoncesData; if (!d) return;
+  const liste = d.annonces || [];
+  $("a-publier").classList.toggle("cache", !d.gerant);
+  $("c-annonces").classList.toggle("cache", !d.gerant && !liste.length);
+  const n = liste.filter((a) => !a.lu).length;
+  $("a-pastille").textContent = n; $("a-pastille").classList.toggle("cache", !n);
+  const cibles = { tous: "toute l'équipe", aujourdhui: "ceux qui travaillent aujourd'hui", cuisine: "la cuisine", service: "le service" };
+  $("annonces").innerHTML = liste.length ? liste.map((a) => {
+    let h = `<div class="annonce${a.importante && !a.lu ? " importante" : ""}">` +
+      `<h3>${a.epinglee ? "📌 " : ""}${echapper(a.titre || "")}</h3><div class="corps">${echapper(a.texte || "")}</div>` +
+      `<small>${echapper(a.auteur || "")} · ${quand(a.le)}${d.gerant ? " · pour " + cibles[a.cible || "tous"] : ""}</small>`;
+    if (a.importante && !a.lu) h += `<div><button class="mini" onclick="annonceLue(${a.id})">J'ai lu</button></div>`;
+    if (d.gerant && a.stats) {
+      const lus = a.stats.lus || [], non = a.stats.non_lus || [];
+      h += `<div class="stats">Lue par ${lus.length} sur ${lus.length + non.length}${non.length ? " — pas encore : " + non.map(echapper).join(", ") : ""}</div>` +
+        `<div>${non.length ? `<button class="mini" onclick="gererAnnonce(${a.id},'relancer')">Relancer par texto</button>` : ""}` +
+        `<button class="mini gris" onclick="gererAnnonce(${a.id},'${a.epinglee ? "desepingler" : "epingler"}')">${a.epinglee ? "Désépingler" : "Épingler"}</button>` +
+        `<button class="mini gris" onclick="if(confirmerRetrait(this)) gererAnnonce(${a.id},'retirer')">Retirer</button></div>`;
+    }
+    return h + `</div>`;
+  }).join("") : `<p class="aide" style="margin:0">Aucune annonce pour l'instant.</p>`;
+}
+function confirmerRetrait(b) { if (b.dataset.ok) return true; b.dataset.ok = "1"; b.textContent = "Toucher encore pour retirer"; return false; }
+async function annonceLue(idA) {
+  try { await api({ action: "annonce_lue", employe_id: moi.employe_id, code, id: idA }); await chargerAnnonces(); } catch (e) { message("a-msg", e.message); }
+}
+function formAnnonce(ouvrir) { $("a-form").classList.toggle("cache", !ouvrir); $("a-ouvrir").classList.toggle("cache", ouvrir); message("a-msg", ""); }
+async function publierAnnonce() {
+  const corps = { action: "annonce_publier", employe_id: moi.employe_id, code, titre: $("a-titre").value.trim(), texte: $("a-texte").value.trim(),
+    cible: $("a-cible").value, jours: Number($("a-jours").value), importante: $("a-importante").checked, texto: $("a-texto").checked, epingler: $("a-epingler").checked };
+  if (!corps.titre || !corps.texte) return message("a-msg", "Écris un titre et le texte.");
+  try {
+    const { message: m } = await api(corps);
+    $("a-titre").value = ""; $("a-texte").value = ""; ["a-importante", "a-texto", "a-epingler"].forEach((x) => $(x).checked = false);
+    formAnnonce(false); message("a-msg", m, true); await chargerAnnonces();
+  } catch (e) { message("a-msg", e.message); }
+}
+async function gererAnnonce(idA, geste) {
+  try { const { message: m } = await api({ action: "annonce_gerer", employe_id: moi.employe_id, code, id: idA, geste }); message("a-msg", m, true); await chargerAnnonces(); }
+  catch (e) { message("a-msg", e.message); }
+}
+// ---- Équipe : discussions et annuaire (17 déc. 2026) ----
+function fermerConvSilencieux() { $("e-fil").classList.add("cache"); $("e-liste").classList.remove("cache"); $("e-aide").classList.remove("cache"); $("e-liste").innerHTML = ""; $("e-pastille").classList.add("cache"); }
+let convOuverte = null, annuaire = null;
+function ongletEquipe(o) {
+  $("o-disc").classList.toggle("actif", o === "disc"); $("o-annu").classList.toggle("actif", o === "annu");
+  $("e-disc").classList.toggle("cache", o !== "disc"); $("e-annu").classList.toggle("cache", o !== "annu");
+  if (o === "annu") chargerAnnuaire();
+}
+async function chargerEquipe(silence) {
+  clearTimeout(minuterieEquipe);
+  if (!moi || !code) return;
+  const qui = moi.employe_id;
+  try {
+    if (convOuverte) await lireConv(convOuverte, true);
+    const { conversations } = await api({ action: "conversations", employe_id: qui, code });
+    if (!moi || moi.employe_id !== qui) return;
+    const n = conversations.reduce((t, c) => t + Number(c.non_lus || 0), 0);
+    $("e-pastille").textContent = n; $("e-pastille").classList.toggle("cache", !n);
+    $("e-liste").innerHTML = conversations.map((c) =>
+      `<button class="conv" onclick="ouvrirConv(${c.id})"><span><b>${c.genre === "equipe" ? "👥 " : ""}${echapper(c.titre)}</b>` +
+      `<small>${c.dernier ? echapper(c.dernier) : (c.genre === "equipe" ? "Le fil de toute l'équipe" : "")}</small></span>` +
+      `${Number(c.non_lus) ? `<span class="pastille">${c.non_lus}</span>` : ""}</button>`).join("");
+  } catch (e) { if (!silence) message("e-msg", e.message); }
+  minuterieEquipe = setTimeout(() => chargerEquipe(true), convOuverte ? 15000 : 60000);
+}
+function ouvrirConv(idC, avec) {
+  ongletEquipe("disc");
+  $("e-liste").classList.add("cache"); $("e-aide").classList.add("cache"); $("e-fil").classList.remove("cache");
+  $("e-messages").innerHTML = "Chargement…"; $("e-titre").textContent = "";
+  lireConv(idC, false, avec).then(() => { chargerEquipe(true); $("c-equipe").scrollIntoView({ behavior: "smooth", block: "start" }); });
+}
+function fermerConv() {
+  convOuverte = null;
+  $("e-fil").classList.add("cache"); $("e-liste").classList.remove("cache"); $("e-aide").classList.remove("cache");
+  chargerEquipe(true);
+}
+async function lireConv(idC, silence, avec) {
+  try {
+    const d = await api({ action: "conv_lire", employe_id: moi.employe_id, code, conv: idC || undefined, avec: avec || undefined });
+    convOuverte = d.id;
+    $("e-titre").textContent = d.genre === "equipe" ? "👥 Équipe" : d.titre;
+    const enBas = $("e-messages").scrollHeight - $("e-messages").scrollTop < 50;
+    $("e-messages").innerHTML = d.messages.length ? d.messages.map((m) =>
+      `<div class="bulle ${m.moi ? "moi" : "eux"}">${!m.moi && d.genre === "equipe" ? `<span class="auteur">${echapper(m.de)}</span>` : ""}` +
+      `${m.retire ? "<i>(message retiré)</i>" : echapper(m.texte)}<small>${quand(m.le)}${m.moi && m.lu_par_autre ? " · Lu" : ""}` +
+      `${m.retirable ? ` · <a href="#" onclick="retirerMsg(${m.id});return false">retirer</a>` : ""}</small></div>`).join("")
+      : `<p class="aide" style="margin:0 0 10px">Aucun message. Écris le premier !</p>`;
+    if (!silence || enBas) $("e-texte").scrollIntoView({ block: "nearest" });
+  } catch (e) { message("e-msg", e.message); }
+}
+async function ecrireConv() {
+  const t = $("e-texte").value.trim();
+  if (!t || !convOuverte) return;
+  $("e-envoyer").disabled = true;
+  try { await api({ action: "conv_ecrire", employe_id: moi.employe_id, code, conv: convOuverte, texte: t }); $("e-texte").value = ""; await lireConv(convOuverte); }
+  catch (e) { message("e-msg", e.message); }
+  finally { $("e-envoyer").disabled = false; }
+}
+async function retirerMsg(idM) {
+  try { await api({ action: "conv_retirer", employe_id: moi.employe_id, code, message: idM }); await lireConv(convOuverte, true); }
+  catch (e) { message("e-msg", e.message); }
+}
+async function chargerAnnuaire() {
+  try {
+    annuaire = await api({ action: "annuaire", employe_id: moi.employe_id, code });
+    $("e-partage").checked = annuaire.mon_partage === true;
+    const postes = { cuisine: "Cuisine", service: "Service" };
+    $("e-membres").innerHTML = annuaire.membres.map((m) => {
+      const soi = m.id === moi.employe_id;
+      const tel = m.tel ? m.tel.replace(/^\+1/, "") : null;
+      const telAffiche = tel ? tel.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3") : "";
+      return `<div class="membre"><div class="qui">${m.en_service ? '<span class="point" title="En service"></span>' : ""}<b>${echapper(m.nom)}</b>${soi ? " (toi)" : ""}` +
+        `<small>${[m.gerant ? "Gérance" : "", postes[m.poste] || "", m.en_service ? "en service" : "", telAffiche].filter(Boolean).map(echapper).join(" · ")}</small></div>` +
+        `<div class="gestes">${soi ? "" : `<button onclick="ouvrirConv(null, ${m.id})">Écrire</button>`}` +
+        `${m.tel ? `<a href="tel:${echapper(m.tel)}">Appeler</a><a href="sms:${echapper(m.tel)}">Texto</a>` : ""}</div></div>`;
+    }).join("");
+  } catch (e) { $("e-membres").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+async function partagerTel(oui) {
+  try { const { message: m } = await api({ action: "partage_tel", employe_id: moi.employe_id, code, oui }); message("e-msg", m, true); setTimeout(() => message("e-msg", ""), 4000); }
+  catch (e) { message("e-msg", e.message); $("e-partage").checked = !oui; }
 }
 function semaine(n) { debutSemaine.setDate(debutSemaine.getDate() + n); chargerHoraire(); }
 async function chargerHoraire() {
@@ -729,7 +913,7 @@ async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
