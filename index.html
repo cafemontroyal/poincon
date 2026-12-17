@@ -78,6 +78,7 @@
   .djour .ligne b { width:42px; flex:none; }
   .djour select { flex:1; }
   .djour .plage { display:flex; gap:8px; margin-top:6px; padding-left:50px; }
+  .djour .plage.cache { display:none; }
   .djour .note { margin-top:6px; padding-left:50px; }
   .djour .note input { font-size:14px; padding:8px; }
   .statut { font-size:13px; border-radius:8px; padding:2px 8px; margin-left:6px; }
@@ -346,7 +347,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-x";
+const VERSION = "2026-12-17-y";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
