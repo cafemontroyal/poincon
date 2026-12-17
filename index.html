@@ -116,7 +116,7 @@
       <div id="m-questions"></div>
       <button class="lien cache" id="m-plus" onclick="filComplet = true; afficherMessages()">Voir les messages plus anciens</button>
       <div id="m-fil"></div>
-      <label for="m-texte">Écrire à la gérance</label>
+      <label for="m-texte">Écrire (l'assistant répond tout de suite ; la gérance voit tout)</label>
       <textarea id="m-texte" rows="2" maxlength="1000" placeholder="Ex. : j'ai oublié de poinçonner mardi, je suis partie à 15 h."></textarea>
       <button class="btn" id="m-envoyer" onclick="envoyerMessage()">Envoyer</button>
       <div id="m-msg"></div>
@@ -246,7 +246,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-r";
+const VERSION = "2026-12-16-s";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -438,7 +438,7 @@ function afficherMessages() {
   const montres = filComplet ? fil : fil.slice(-5);
   $("m-plus").classList.toggle("cache", filComplet || fil.length <= 5);
   $("m-fil").innerHTML = montres.length
-    ? montres.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}${m.de !== "employe" && !m.lu ? " neuf" : ""}">${echapper(m.texte)}<small>${m.de === "employe" ? "Vous" : "Gérance"} · ${quand(m.le)}</small></div>`).join("")
+    ? montres.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}${m.de !== "employe" && !m.lu ? " neuf" : ""}">${echapper(m.texte)}<small>${m.de === "employe" ? "Vous" : m.de === "agent" ? "Assistant (Claude)" : "Gérance"} · ${quand(m.le)}</small></div>`).join("")
     : (courrier.verifications.length ? "" : `<p class="aide" style="margin:0 0 12px">Aucun message pour l'instant. Les messages de la gérance apparaissent ici.</p>`);
 }
 async function repondre(idQ, ok) {
@@ -455,12 +455,13 @@ async function repondre(idQ, ok) {
 async function envoyerMessage() {
   const t = $("m-texte").value.trim();
   if (!t) return message("m-msg", "Écrivez votre message.");
-  $("m-envoyer").disabled = true;
+  $("m-envoyer").disabled = true; $("m-envoyer").textContent = "Envoi… l'assistant répond";
   try {
     const { message: m } = await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t });
     $("m-texte").value = ""; await chargerMessages(); message("m-msg", m, true);
+    setTimeout(() => message("m-msg", ""), 4000);
   } catch (e) { message("m-msg", e.message); }
-  finally { $("m-envoyer").disabled = false; }
+  finally { $("m-envoyer").disabled = false; $("m-envoyer").textContent = "Envoyer"; }
 }
 async function chargerAnnonces() {
   try {
