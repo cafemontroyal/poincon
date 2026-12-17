@@ -87,6 +87,14 @@
   .grille th, .grille td { border:1px solid #ece6d9; padding:4px; text-align:center; }
   .grille td.non { background:#f6d8d5; } .grille td.oui { background:#dff0e5; } .grille td.pl { background:#fff7e0; }
   .demande-g { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:12px; margin-bottom:10px; }
+  .hjour { border-top:1px solid #ece6d9; padding:10px 0; }
+  .hjour h3 { font-size:15px; margin:0 0 6px; color:var(--vert); text-transform:capitalize; display:flex; justify-content:space-between; }
+  .hq { background:#f6f3ec; border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:15px; }
+  .hq.brouillon { background:#fff; border:1px dashed #b9b2a4; }
+  .hq .meta { font-size:13px; color:var(--gris); }
+  .hq .conf { font-size:13px; color:var(--rouge); }
+  .alerte { font-size:13px; color:var(--rouge); margin:2px 0 6px; }
+  .hform { background:#f1ede4; border-radius:10px; padding:10px; margin:6px 0; }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
   summary { font-weight:600; cursor:pointer; }
@@ -247,6 +255,20 @@
       <div id="g-msg"></div>
     </div>
 
+    <div class="carte" id="c-horaire-g" style="display:none">
+      <h2>Bâtir l'horaire</h2>
+      <div class="rang">
+        <button class="lien" onclick="semaineG(-7)">← Semaine d'avant</button>
+        <button class="lien" style="text-align:right" onclick="semaineG(7)">Semaine suivante →</button>
+      </div>
+      <div id="hg-titre" style="font-weight:600;margin:4px 0 8px"></div>
+      <div id="hg-jours">Chargement…</div>
+      <div id="hg-totaux"></div>
+      <div class="rang" style="margin-top:10px"><button class="btn gris" onclick="copierSemaine()">Copier la semaine d'avant</button><button class="btn" id="hg-publier" onclick="publierSemaine()">Publier</button></div>
+      <p class="aide">Les nouveaux quarts sont des brouillons (encadrés en pointillé) : les employés ne les voient pas avant « Publier ». À la publication, chaque employé touché reçoit un texto. ⚠️ = conflit avec ses disponibilités, un congé ou un autre quart.</p>
+      <div id="hg-msg"></div>
+    </div>
+
     <div class="carte" id="c-dispos">
       <h2>Mes disponibilités et congés</h2>
       <div class="onglets"><button id="o-dispo" class="actif" onclick="ongletDispo('dispo')">Disponibilités</button><button id="o-conge" onclick="ongletDispo('conge')">Congés</button></div>
@@ -347,7 +369,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-y";
+const VERSION = "2026-12-17-z";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -444,6 +466,7 @@ async function accueil() {
   chargerEquipe();
   chargerDispos();
   chargerGerance();
+  chargerHoraireG();
   chargerPoincons();
   chargerPaie();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
@@ -580,6 +603,99 @@ async function envoyerMessage() {
     setTimeout(() => message("m-msg", ""), 4000);
   } catch (e) { message("m-msg", e.message); }
   finally { $("m-envoyer").disabled = false; $("m-envoyer").textContent = "Envoyer"; }
+}
+// ---- Outil d'horaire de la gérance (17 déc. 2026) ----
+let semG = null, horaireG = null, formQuart = null;
+const dollarsC = (c) => (Number(c || 0) / 100).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
+function semaineG(n) { const d = new Date(semG + "T12:00:00"); d.setDate(d.getDate() + n); semG = ymd(d); chargerHoraireG(); }
+async function chargerHoraireG() {
+  if (!moi || !code) return;
+  if (!semG) { const d = new Date(ymd(new Date()) + "T12:00:00"); d.setDate(d.getDate() - d.getDay() + 7); semG = ymd(d); }
+  try { horaireG = await api({ action: "g_horaire", employe_id: moi.employe_id, code, debut: semG }); }
+  catch (e) { $("c-horaire-g").style.display = "none"; return; }
+  $("c-horaire-g").style.display = ""; semG = horaireG.debut; afficherHoraireG();
+}
+function afficherHoraireG() {
+  const h = horaireG; if (!h) return;
+  const d0 = new Date(h.debut + "T12:00:00"), d6 = new Date(d0); d6.setDate(d0.getDate() + 6);
+  $("hg-titre").textContent = "Semaine du " + d0.toLocaleDateString("fr-CA", { day: "numeric", month: "long" }) + " au " + d6.toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" });
+  let html = "";
+  for (let i = 0; i < 7; i++) {
+    const j = new Date(d0); j.setDate(d0.getDate() + i); const cle = ymd(j);
+    const qs = h.quarts.filter((q) => q.jour === cle);
+    const deps = new Set(qs.map((q) => q.dep));
+    const alertes = [];
+    if (qs.length && !deps.has("cuisine")) alertes.push("personne à la cuisine");
+    if (qs.length && !deps.has("service")) alertes.push("personne au service");
+    const conges = h.equipe.filter((e) => (e.dispos || []).find((x) => x.jour === cle && x.conge)).map((e) => e.qui);
+    html += `<div class="hjour"><h3><span>${j.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" })}</span>` +
+      `<button class="lien" style="padding:0" onclick="ouvrirFormQuart('${cle}')">+ Ajouter</button></h3>` +
+      (alertes.length ? `<div class="alerte">⚠️ ${alertes.join(", ")}</div>` : "") +
+      (conges.length ? `<div class="aide" style="margin:0 0 6px">En congé : ${conges.map(echapper).join(", ")}</div>` : "") +
+      (qs.length ? qs.map((q) => `<div class="hq${q.publie && !q.a_aviser ? "" : " brouillon"}"><div style="display:flex;justify-content:space-between;gap:8px">` +
+        `<span><b>${echapper(q.qui)}</b> · ${hmTexte(q.de)} à ${hmTexte(q.a)}</span>` +
+        `<span><a href="#" onclick="ouvrirFormQuart('${cle}', ${q.id});return false">modifier</a> · <a href="#" onclick="retirerQuart(${q.id}, this);return false">retirer</a></span></div>` +
+        `<div class="meta">${echapper(q.role || "")} · ${String(q.heures).replace(".", ",")} h${!q.publie ? " · brouillon" : q.a_aviser ? " · modifié, pas encore publié" : ""}${q.note ? " · " + echapper(q.note) : ""}</div>` +
+        ((q.conflits || []).length ? `<div class="conf">⚠️ ${q.conflits.map(echapper).join(" ; ")}</div>` : "") + `</div>`).join("")
+        : `<div class="aide" style="margin:0">Aucun quart.</div>`) +
+      (formQuart && formQuart.jour === cle ? formulaireQuart() : "") + `</div>`;
+  }
+  $("hg-jours").innerHTML = html;
+  const tot = h.totaux || [];
+  const cout = tot.reduce((t, x) => t + Number(x.cout_cents || 0), 0), heures = tot.reduce((t, x) => t + Number(x.heures || 0), 0);
+  $("hg-totaux").innerHTML = tot.length ? `<div class="hjour"><h3><span>Total de la semaine</span><span>${heures.toFixed(2).replace(".", ",")} h · ${dollarsC(cout)}</span></h3>` +
+    tot.map((x) => `<div class="quart"><span>${echapper(x.qui)}</span><span>${String(x.heures).replace(".", ",")} h · ${dollarsC(x.cout_cents)}</span></div>`).join("") +
+    `<p class="aide">Coût estimé : heures × taux, avant les charges de l'employeur et les pourboires.</p></div>` : "";
+  const aPublier = h.quarts.filter((q) => !q.publie || q.a_aviser).length + Number(h.supprimes_a_aviser || 0);
+  $("hg-publier").textContent = aPublier ? `Publier (${aPublier} changement${aPublier > 1 ? "s" : ""})` : "Rien à publier";
+  $("hg-publier").disabled = !aPublier;
+}
+function formulaireQuart() {
+  const f = formQuart, q = f.id ? horaireG.quarts.find((x) => x.id === f.id) : null;
+  const dispoTexte = (e) => {
+    const x = (e.dispos || []).find((d) => d.jour === f.jour);
+    if (!x) return "";
+    if (x.conge) return " — en congé";
+    if (!x.dispo) return "";
+    return x.dispo.etat === "indispo" ? " — pas dispo" : x.dispo.etat === "plage" ? ` — dispo ${hmTexte(x.dispo.de)}–${hmTexte(x.dispo.a)}` : " — dispo";
+  };
+  return `<div class="hform"><b>${q ? "Modifier le quart" : "Nouveau quart"}</b>` +
+    `<label for="hf-qui" style="margin-top:6px">Employé</label><select id="hf-qui">${horaireG.equipe.map((e) =>
+      `<option value="${e.id}"${q && q.employe_id === e.id ? " selected" : ""}>${echapper(e.qui + dispoTexte(e))}</option>`).join("")}</select>` +
+    `<label for="hf-role" style="margin-top:6px">Rôle</label><select id="hf-role">${(horaireG.roles || []).map((r) =>
+      `<option value="${r.id}"${q && q.role_id === r.id ? " selected" : ""}>${echapper(r.role)}</option>`).join("")}</select>` +
+    `<div class="rang" style="margin-top:6px"><div><label for="hf-de">De</label><input id="hf-de" type="time" value="${q ? q.de : "08:30"}"></div>` +
+    `<div><label for="hf-a">À</label><input id="hf-a" type="time" value="${q ? q.a : "14:00"}"></div></div>` +
+    `<label for="hf-note" style="margin-top:6px">Note (facultatif)</label><input id="hf-note" type="text" maxlength="300" value="${echapper(q && q.note || "")}">` +
+    `<div class="rang" style="margin-top:8px"><button class="btn" onclick="enregistrerQuart()">Enregistrer</button><button class="btn gris" onclick="formQuart=null;afficherHoraireG()">Annuler</button></div>` +
+    `<div id="hf-msg"></div></div>`;
+}
+function ouvrirFormQuart(jourCle, idQ) { formQuart = { jour: jourCle, id: idQ || null }; afficherHoraireG(); }
+async function enregistrerQuart() {
+  const f = formQuart;
+  try {
+    const r = await api({ action: "g_quart", employe_id: moi.employe_id, code, id: f.id, qui: Number($("hf-qui").value), role: Number($("hf-role").value),
+      jour: f.jour, de: $("hf-de").value, a: $("hf-a").value, note: $("hf-note").value.trim() });
+    formQuart = null; await chargerHoraireG();
+    message("hg-msg", (r.conflits || []).length ? "Enregistré, avec un conflit : " + r.conflits.join(" ; ") + "." : "Enregistré en brouillon.", !(r.conflits || []).length);
+  } catch (e) { message("hf-msg", e.message); }
+}
+async function retirerQuart(idQ, lien) {
+  if (!lien.dataset.ok) { lien.dataset.ok = "1"; lien.textContent = "confirmer ?"; return; }
+  try { const { message: m } = await api({ action: "g_quart_retirer", employe_id: moi.employe_id, code, id: idQ }); message("hg-msg", m, true); await chargerHoraireG(); }
+  catch (e) { message("hg-msg", e.message); }
+}
+async function copierSemaine() {
+  const d = new Date(semG + "T12:00:00"); d.setDate(d.getDate() - 7);
+  try { const { message: m } = await api({ action: "g_copier", employe_id: moi.employe_id, code, source: ymd(d), cible: semG }); message("hg-msg", m, true); await chargerHoraireG(); }
+  catch (e) { message("hg-msg", e.message); }
+}
+async function publierSemaine() {
+  const b = $("hg-publier");
+  if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Toucher encore pour publier et aviser"; setTimeout(() => { delete b.dataset.ok; afficherHoraireG(); }, 6000); return; }
+  delete b.dataset.ok;
+  try { const { message: m } = await api({ action: "g_publier", employe_id: moi.employe_id, code, debut: semG }); message("hg-msg", m, true); await chargerHoraireG(); chargerHoraire(); }
+  catch (e) { message("hg-msg", e.message); }
 }
 // ---- Disponibilités et congés (17 déc. 2026) ----
 const JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
@@ -1066,7 +1182,7 @@ async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; $("c-horaire-g").style.display = "none"; horaireG = null; semG = null; formQuart = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
