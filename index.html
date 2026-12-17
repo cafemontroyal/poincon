@@ -46,6 +46,7 @@
   .gains { font-size:13px; color:var(--gris); margin-top:5px; line-height:1.5; }
   .gains b { color:var(--encre); }
   .pastille { display:inline-block; background:var(--rouge); color:#fff; border-radius:12px; font-size:13px; padding:1px 9px; margin-left:6px; vertical-align:middle; }
+  .pastille.cache { display:none; }
   .bulle { max-width:85%; padding:9px 13px; border-radius:14px; margin:0 0 8px; font-size:16px; white-space:pre-wrap; overflow-wrap:anywhere; }
   .bulle small { display:block; font-size:12px; opacity:.7; margin-top:3px; }
   .bulle.eux { background:#f1ede4; border-bottom-left-radius:4px; }
@@ -245,7 +246,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-q";
+const VERSION = "2026-12-16-r";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
