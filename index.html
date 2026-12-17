@@ -45,6 +45,16 @@
   .aide { font-size:14px; color:var(--gris); margin-top:10px; }
   .gains { font-size:13px; color:var(--gris); margin-top:5px; line-height:1.5; }
   .gains b { color:var(--encre); }
+  .pastille { display:inline-block; background:var(--rouge); color:#fff; border-radius:12px; font-size:13px; padding:1px 9px; margin-left:6px; vertical-align:middle; }
+  .bulle { max-width:85%; padding:9px 13px; border-radius:14px; margin:0 0 8px; font-size:16px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .bulle small { display:block; font-size:12px; opacity:.7; margin-top:3px; }
+  .bulle.eux { background:#f1ede4; border-bottom-left-radius:4px; }
+  .bulle.moi { background:#dff0e5; margin-left:auto; border-bottom-right-radius:4px; }
+  .bulle.neuf { box-shadow:inset 4px 0 0 var(--rouge); }
+  .question { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .question .q-jour { font-weight:600; color:var(--vert); text-transform:capitalize; margin-bottom:4px; }
+  .question .btn { padding:13px; font-size:17px; }
+  .btn.gris { background:#8a8a84; }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
   summary { font-weight:600; cursor:pointer; }
@@ -98,6 +108,17 @@
       <div id="poincon-msg"></div>
       <div id="guide-position"></div>
       <p class="aide" id="aide-poincon">Le poinçon se fait sur place. La première fois, le téléphone demande la permission d'utiliser votre position : touchez « Autoriser ».</p>
+    </div>
+
+    <div class="carte" id="c-messages">
+      <h2>Mes messages<span id="m-pastille" class="pastille cache"></span></h2>
+      <div id="m-questions"></div>
+      <button class="lien cache" id="m-plus" onclick="filComplet = true; afficherMessages()">Voir les messages plus anciens</button>
+      <div id="m-fil"></div>
+      <label for="m-texte">Écrire à la gérance</label>
+      <textarea id="m-texte" rows="2" maxlength="1000" placeholder="Ex. : j'ai oublié de poinçonner mardi, je suis partie à 15 h."></textarea>
+      <button class="btn" id="m-envoyer" onclick="envoyerMessage()">Envoyer</button>
+      <div id="m-msg"></div>
     </div>
 
     <div class="carte">
@@ -224,7 +245,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-p";
+const VERSION = "2026-12-16-q";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -316,6 +337,7 @@ async function accueil() {
   $("bonjour").textContent = `Bonjour ${moi.prenom}`;
   message("poincon-msg", "");
   rafraichirEtat();
+  chargerMessages();
   chargerAnnonces();
   chargerPoincons();
   chargerPaie();
@@ -377,6 +399,67 @@ async function poinconner(dejaPrevenu) {
     else erreurCode(e);
   }
   finally { b.disabled = false; rafraichirEtat(); }
+}
+// ---- messages avec la gérance ----
+let courrier = null, filComplet = false, ouverte = null, minuterieMessages = null;
+const quand = (iso) => new Date(iso).toLocaleString("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
+async function chargerMessages(silence) {
+  clearTimeout(minuterieMessages);
+  if (!moi || !code) return;
+  const qui = moi.employe_id;
+  try {
+    const d = await api({ action: "messages", employe_id: qui, code });
+    if (!moi || moi.employe_id !== qui) return;
+    // Ne pas redessiner pendant qu'une réponse est en cours d'écriture.
+    if (!(silence && ouverte != null)) { courrier = d; afficherMessages(); }
+    if (d.non_lus > 0) setTimeout(() => { if (moi && moi.employe_id === qui) api({ action: "messages_lus", employe_id: qui, code }).catch(() => {}); }, 4000);
+  } catch (e) { if (!silence) $("m-fil").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+  minuterieMessages = setTimeout(() => chargerMessages(true), 60000);
+}
+function afficherMessages() {
+  if (!courrier) return;
+  const n = courrier.non_lus + 0;
+  $("m-pastille").textContent = n; $("m-pastille").classList.toggle("cache", !n);
+  const enAttente = new Set(courrier.verifications.map((v) => v.id));
+  $("m-questions").innerHTML = courrier.verifications.map((v) => {
+    const j = new Date(v.jour + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" });
+    const o = ouverte === v.id;
+    return `<div class="question"><div class="q-jour">${echapper(j)}</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
+      (o ? `<div class="rang" style="margin-top:10px">
+             <div><label for="q-entree">Arrivée</label><input id="q-entree" type="time" value="${echapper(v.entree || "")}"></div>
+             <div><label for="q-sortie">Départ</label><input id="q-sortie" type="time" value="${echapper(v.sortie || "")}"></div></div>
+           <label for="q-texte">Précision (facultatif)</label><input id="q-texte" type="text" maxlength="300">
+           <div class="rang"><button class="btn" onclick="repondre(${v.id}, false)">Envoyer</button><button class="btn gris" onclick="ouverte = null; afficherMessages()">Annuler</button></div>`
+         : `<div class="rang" style="margin-top:10px"><button class="btn" onclick="repondre(${v.id}, true)">Oui, c'est exact</button><button class="btn gris" onclick="ouverte = ${v.id}; afficherMessages()">Non, corriger</button></div>`) +
+      `<div id="q-msg-${v.id}"></div></div>`;
+  }).join("");
+  const fil = courrier.messages.filter((m) => !(m.de !== "employe" && enAttente.has(m.v)));
+  const montres = filComplet ? fil : fil.slice(-5);
+  $("m-plus").classList.toggle("cache", filComplet || fil.length <= 5);
+  $("m-fil").innerHTML = montres.length
+    ? montres.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}${m.de !== "employe" && !m.lu ? " neuf" : ""}">${echapper(m.texte)}<small>${m.de === "employe" ? "Vous" : "Gérance"} · ${quand(m.le)}</small></div>`).join("")
+    : (courrier.verifications.length ? "" : `<p class="aide" style="margin:0 0 12px">Aucun message pour l'instant. Les messages de la gérance apparaissent ici.</p>`);
+}
+async function repondre(idQ, ok) {
+  const corps = { action: "verification_repondre", employe_id: moi.employe_id, code, id: idQ, ok };
+  if (!ok) {
+    corps.entree = $("q-entree").value; corps.sortie = $("q-sortie").value; corps.texte = $("q-texte").value.trim();
+    if (!corps.entree && !corps.sortie && !corps.texte) return message("q-msg-" + idQ, "Indiquez la bonne heure ou écrivez une précision.");
+  }
+  try {
+    const { message: m } = await api(corps);
+    ouverte = null; await chargerMessages(); message("m-msg", m, true);
+  } catch (e) { message("q-msg-" + idQ, e.message); }
+}
+async function envoyerMessage() {
+  const t = $("m-texte").value.trim();
+  if (!t) return message("m-msg", "Écrivez votre message.");
+  $("m-envoyer").disabled = true;
+  try {
+    const { message: m } = await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t });
+    $("m-texte").value = ""; await chargerMessages(); message("m-msg", m, true);
+  } catch (e) { message("m-msg", e.message); }
+  finally { $("m-envoyer").disabled = false; }
 }
 async function chargerAnnonces() {
   try {
@@ -630,7 +713,7 @@ async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
