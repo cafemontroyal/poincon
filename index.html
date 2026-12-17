@@ -246,7 +246,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-16-t";
+const VERSION = "2026-12-16-u";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -425,7 +425,7 @@ function afficherMessages() {
   $("m-questions").innerHTML = courrier.verifications.map((v) => {
     const o = ouverte === v.id;
     if (v.genre === "periode") {
-      return `<div class="question"><div class="q-jour">Ta paie — à confirmer</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
+      return `<div class="question"><div class="q-jour" style="text-transform:none">Ta paie — à confirmer</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
         (o ? `<label for="q-texte" style="margin-top:10px">Qu'est-ce qui n'est pas exact ?</label><textarea id="q-texte" rows="3" maxlength="500" placeholder="Ex. : le 5 déc., je suis partie à 15 h, pas à 14 h."></textarea>
              <div class="rang"><button class="btn" onclick="repondre(${v.id}, false)">Envoyer</button><button class="btn gris" onclick="ouverte = null; afficherMessages()">Annuler</button></div>`
            : `<div class="rang" style="margin-top:10px"><button class="btn" onclick="repondre(${v.id}, true)">Oui, tout est exact</button><button class="btn gris" onclick="ouverte = ${v.id}; afficherMessages()">Non, il y a une erreur</button></div>`) +
@@ -452,7 +452,7 @@ async function repondre(idQ, ok) {
   const corps = { action: "verification_repondre", employe_id: moi.employe_id, code, id: idQ, ok };
   if (!ok) {
     corps.entree = $("q-entree") ? $("q-entree").value : ""; corps.sortie = $("q-sortie") ? $("q-sortie").value : ""; corps.texte = $("q-texte").value.trim();
-    if (!corps.entree && !corps.sortie && !corps.texte) return message("q-msg-" + idQ, "Indiquez la bonne heure ou écrivez une précision.");
+    if (!corps.entree && !corps.sortie && !corps.texte) return message("q-msg-" + idQ, $("q-entree") ? "Indiquez la bonne heure ou écrivez une précision." : "Expliquez ce qui n'est pas exact.");
   }
   try {
     const { message: m } = await api(corps);
