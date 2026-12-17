@@ -369,7 +369,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-z";
+const VERSION = "2026-12-17-aa";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -628,9 +628,15 @@ function afficherHoraireG() {
     if (qs.length && !deps.has("cuisine")) alertes.push("personne à la cuisine");
     if (qs.length && !deps.has("service")) alertes.push("personne au service");
     const conges = h.equipe.filter((e) => (e.dispos || []).find((x) => x.jour === cle && x.conge)).map((e) => e.qui);
+    const dj = (h.jours || []).find((x) => x.jour === cle) || {};
+    const ventes = dj.ventes_reelles || dj.ventes_habituelles;
+    const pct = ventes && dj.cout_cents ? Math.round(100 * dj.cout_cents / ventes) : null;
+    const ligneVentes = dj.cout_cents ? `<div class="meta" style="margin:-2px 0 6px">Coût ${dollarsC(dj.cout_cents)}` +
+      (ventes ? ` · ventes ${dj.ventes_reelles ? "réelles" : "habituelles"} ${dollarsC(ventes)} → <b style="color:${pct > 35 ? "var(--rouge)" : "var(--ok)"}">${pct} %</b>` : "") +
+      (dj.ventes_an_dernier ? ` · an dernier ${dollarsC(dj.ventes_an_dernier)}` : "") + `</div>` : "";
     html += `<div class="hjour"><h3><span>${j.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" })}</span>` +
       `<button class="lien" style="padding:0" onclick="ouvrirFormQuart('${cle}')">+ Ajouter</button></h3>` +
-      (alertes.length ? `<div class="alerte">⚠️ ${alertes.join(", ")}</div>` : "") +
+      ligneVentes + (alertes.length ? `<div class="alerte">⚠️ ${alertes.join(", ")}</div>` : "") +
       (conges.length ? `<div class="aide" style="margin:0 0 6px">En congé : ${conges.map(echapper).join(", ")}</div>` : "") +
       (qs.length ? qs.map((q) => `<div class="hq${q.publie && !q.a_aviser ? "" : " brouillon"}"><div style="display:flex;justify-content:space-between;gap:8px">` +
         `<span><b>${echapper(q.qui)}</b> · ${hmTexte(q.de)} à ${hmTexte(q.a)}</span>` +
@@ -640,12 +646,16 @@ function afficherHoraireG() {
         : `<div class="aide" style="margin:0">Aucun quart.</div>`) +
       (formQuart && formQuart.jour === cle ? formulaireQuart() : "") + `</div>`;
   }
+  const loi = h.loi || [];
+  html = (loi.length ? `<div class="msg err" style="margin-bottom:8px"><b>Normes du travail</b><br>${loi.map((x) => "⚠️ " + echapper(x.qui) + " : " + echapper(x.alerte)).join("<br>")}</div>` : "") + html;
   $("hg-jours").innerHTML = html;
   const tot = h.totaux || [];
   const cout = tot.reduce((t, x) => t + Number(x.cout_cents || 0), 0), heures = tot.reduce((t, x) => t + Number(x.heures || 0), 0);
   $("hg-totaux").innerHTML = tot.length ? `<div class="hjour"><h3><span>Total de la semaine</span><span>${heures.toFixed(2).replace(".", ",")} h · ${dollarsC(cout)}</span></h3>` +
     tot.map((x) => `<div class="quart"><span>${echapper(x.qui)}</span><span>${String(x.heures).replace(".", ",")} h · ${dollarsC(x.cout_cents)}</span></div>`).join("") +
-    `<p class="aide">Coût estimé : heures × taux, avant les charges de l'employeur et les pourboires.</p></div>` : "";
+    (() => { const jv = (h.jours || []).filter((x) => x.cout_cents); const v = jv.reduce((t, x) => t + Number(x.ventes_reelles || x.ventes_habituelles || 0), 0);
+      return v ? `<div class="quart"><span><b>Ventes ${jv.some((x) => x.ventes_reelles) ? "réelles ou habituelles" : "habituelles"} des jours à l'horaire</b></span><span>${dollarsC(v)} → <b>${Math.round(100 * cout / v)} %</b></span></div>` : ""; })() +
+    `<p class="aide">Coût : heures × taux, avant les charges de l'employeur et sans les pourboires. Ventes habituelles : moyenne des 6 derniers mêmes jours de semaine (chiffres de la caisse transmis à 7shifts, jusqu’au 16 déc.). Repère courant en restauration : 25 à 35 %.</p></div>` : "";
   const aPublier = h.quarts.filter((q) => !q.publie || q.a_aviser).length + Number(h.supprimes_a_aviser || 0);
   $("hg-publier").textContent = aPublier ? `Publier (${aPublier} changement${aPublier > 1 ? "s" : ""})` : "Rien à publier";
   $("hg-publier").disabled = !aPublier;
