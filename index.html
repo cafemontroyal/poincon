@@ -73,6 +73,19 @@
   .annonce .stats { font-size:13px; color:var(--gris); margin-top:6px; }
   .mini { font-size:14px; padding:8px 12px; border-radius:9px; border:0; background:var(--vert2); color:#fff; margin:6px 6px 0 0; }
   .mini.gris { background:#8a8a84; }
+  .djour { border-bottom:1px solid #ece6d9; padding:8px 0; }
+  .djour .ligne { display:flex; align-items:center; gap:8px; }
+  .djour .ligne b { width:42px; flex:none; }
+  .djour select { flex:1; }
+  .djour .plage { display:flex; gap:8px; margin-top:6px; padding-left:50px; }
+  .djour .note { margin-top:6px; padding-left:50px; }
+  .djour .note input { font-size:14px; padding:8px; }
+  .statut { font-size:13px; border-radius:8px; padding:2px 8px; margin-left:6px; }
+  .statut.en_attente { background:#fff1c2; } .statut.approuve, .statut.approuvee { background:#dff0e5; } .statut.refuse, .statut.refusee { background:#f6d8d5; }
+  .grille { width:100%; border-collapse:collapse; font-size:13px; }
+  .grille th, .grille td { border:1px solid #ece6d9; padding:4px; text-align:center; }
+  .grille td.non { background:#f6d8d5; } .grille td.oui { background:#dff0e5; } .grille td.pl { background:#fff7e0; }
+  .demande-g { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:12px; margin-bottom:10px; }
   details { border-top:1px solid #ece6d9; padding:12px 0; }
   details:first-of-type { border-top:0; padding-top:0; }
   summary { font-weight:600; cursor:pointer; }
@@ -223,12 +236,44 @@
       <div id="horaire"></div>
     </div>
 
+    <div class="carte" id="c-gerance" style="display:none">
+      <h2>Gérance — à approuver<span id="g-pastille" class="pastille cache"></span></h2>
+      <div id="g-demandes"></div>
+      <h2 style="margin-top:16px">Congés approuvés à venir</h2>
+      <div id="g-conges"></div>
+      <h2 style="margin-top:16px">Disponibilités de l'équipe</h2>
+      <div id="g-grille" style="overflow-x:auto"></div>
+      <div id="g-msg"></div>
+    </div>
+
+    <div class="carte" id="c-dispos">
+      <h2>Mes disponibilités et congés</h2>
+      <div class="onglets"><button id="o-dispo" class="actif" onclick="ongletDispo('dispo')">Disponibilités</button><button id="o-conge" onclick="ongletDispo('conge')">Congés</button></div>
+      <div id="d-dispo">
+        <div id="d-etat" class="aide" style="margin-top:0"></div>
+        <div id="d-jours"></div>
+        <label style="margin-top:10px;color:var(--encre);font-size:15px"><input type="checkbox" id="d-temp" style="width:auto;margin-right:6px" onchange="$('d-periode').classList.toggle('cache', !this.checked)">Seulement pour une période (ex. : examens, vacances scolaires)</label>
+        <div id="d-periode" class="rang cache"><div><label for="d-tdebut">Du</label><input id="d-tdebut" type="date"></div><div><label for="d-tfin">Au</label><input id="d-tfin" type="date"></div></div>
+        <label for="d-note" style="margin-top:8px">Message à la gérance (facultatif)</label><input id="d-note" type="text" maxlength="300">
+        <button class="btn" style="margin-top:10px" onclick="soumettreDispos()">Envoyer pour approbation</button>
+        <div id="d-msg"></div>
+      </div>
+      <div id="d-conge" class="cache">
+        <div class="rang"><div><label for="k-debut">Du</label><input id="k-debut" type="date"></div><div><label for="k-fin">Au</label><input id="k-fin" type="date"></div></div>
+        <label style="margin-top:8px;color:var(--encre);font-size:15px"><input type="checkbox" id="k-partiel" style="width:auto;margin-right:6px" onchange="$('k-heures').classList.toggle('cache', !this.checked)">Une partie de la journée seulement</label>
+        <div id="k-heures" class="rang cache"><div><label for="k-de">De</label><input id="k-de" type="time"></div><div><label for="k-a">À</label><input id="k-a" type="time"></div></div>
+        <label for="k-motif" style="margin-top:8px">Raison (facultatif)</label><input id="k-motif" type="text" maxlength="300" placeholder="Ex. : rendez-vous">
+        <button class="btn" style="margin-top:10px" onclick="demanderConge()">Demander ce congé</button>
+        <div id="k-msg"></div>
+        <div id="k-liste" style="margin-top:12px"></div>
+      </div>
+    </div>
+
     <div class="carte">
       <h2>Faire une demande</h2>
+      <p class="aide" style="margin-top:0">Pour un congé ou tes disponibilités, utilise « Mes disponibilités et congés », juste au-dessus.</p>
       <label for="d-type">Type</label>
       <select id="d-type">
-        <option value="conge">Congé</option>
-        <option value="disponibilite">Changement de disponibilité</option>
         <option value="echange">Échange de quart</option>
         <option value="autre">Autre</option>
       </select>
@@ -301,7 +346,7 @@
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-w";
+const VERSION = "2026-12-17-x";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -396,6 +441,8 @@ async function accueil() {
   chargerMessages();
   chargerAnnonces();
   chargerEquipe();
+  chargerDispos();
+  chargerGerance();
   chargerPoincons();
   chargerPaie();
   const auj = new Date(ymd(new Date()) + "T12:00:00");
@@ -532,6 +579,111 @@ async function envoyerMessage() {
     setTimeout(() => message("m-msg", ""), 4000);
   } catch (e) { message("m-msg", e.message); }
   finally { $("m-envoyer").disabled = false; $("m-envoyer").textContent = "Envoyer"; }
+}
+// ---- Disponibilités et congés (17 déc. 2026) ----
+const JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
+const JOURS_LONGS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+let mesDispos = null;
+const hmTexte = (t) => t ? t.replace(/^0/, "").replace(":", " h ") : "";
+const dateCourte = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short" });
+function ongletDispo(o) {
+  $("o-dispo").classList.toggle("actif", o === "dispo"); $("o-conge").classList.toggle("actif", o === "conge");
+  $("d-dispo").classList.toggle("cache", o !== "dispo"); $("d-conge").classList.toggle("cache", o !== "conge");
+}
+function texteJour(j) {
+  if (!j) return "—";
+  if (j.etat === "dispo") return "Disponible";
+  if (j.etat === "indispo") return "Pas disponible";
+  return hmTexte(j.de) + " à " + hmTexte(j.a);
+}
+async function chargerDispos() {
+  if (!moi || !code) return;
+  try {
+    mesDispos = await api({ action: "mes_dispos", employe_id: moi.employe_id, code });
+    const base = (mesDispos.en_attente || mesDispos.actuelle || {}).jours || [];
+    let etat = mesDispos.actuelle ? "Tes disponibilités approuvées sont affichées. Change ce qui doit changer, puis envoie." : "Tu n'as pas encore de disponibilités. Remplis ta semaine type, puis envoie.";
+    if (mesDispos.en_attente) etat = `<span class="statut en_attente">En attente</span> Ta demande du ${quand(mesDispos.en_attente.soumis_le)} attend l'approbation de la gérance. Tu peux encore la modifier.`;
+    else if (mesDispos.derniere_decision && mesDispos.derniere_decision.statut === "refusee") etat += ` <span class="statut refusee">Dernière demande refusée</span>${mesDispos.derniere_decision.note ? " : " + echapper(mesDispos.derniere_decision.note) : ""}`;
+    $("d-etat").innerHTML = etat;
+    $("d-jours").innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const j = base.find((x) => x.jour === i) || { etat: "dispo" };
+      return `<div class="djour"><div class="ligne"><b>${JOURS[i]}</b><select id="dj-${i}" onchange="$('dp-${i}').classList.toggle('cache', this.value !== 'plage')">` +
+        `<option value="dispo"${j.etat === "dispo" ? " selected" : ""}>Disponible toute la journée</option>` +
+        `<option value="plage"${j.etat === "plage" ? " selected" : ""}>Disponible de… à…</option>` +
+        `<option value="indispo"${j.etat === "indispo" ? " selected" : ""}>Pas disponible</option></select></div>` +
+        `<div class="plage${j.etat === "plage" ? "" : " cache"}" id="dp-${i}"><input type="time" id="dd-${i}" value="${echapper(j.de || "07:00")}"><input type="time" id="da-${i}" value="${echapper(j.a || "14:00")}"></div>` +
+        `<div class="note"><input type="text" id="dn-${i}" maxlength="200" placeholder="Note (facultatif)" value="${echapper(j.note || "")}"></div></div>`;
+    }).join("");
+    const st = { en_attente: "En attente", approuve: "Approuvé", refuse: "Refusé" };
+    const auj = ymd(new Date());
+    $("k-liste").innerHTML = (mesDispos.conges || []).length ? "<b>Mes congés</b>" + mesDispos.conges.map((c) =>
+      `<div class="quart"><span>${dateCourte(c.debut)}${c.fin !== c.debut ? " au " + dateCourte(c.fin) : ""}${c.de ? ", " + hmTexte(c.de) + " à " + hmTexte(c.a) : ""}` +
+      `${c.motif ? ` <span class="r">${echapper(c.motif)}</span>` : ""}${c.note_gerance ? ` <span class="r">— ${echapper(c.note_gerance)}</span>` : ""}</span>` +
+      `<span><span class="statut ${c.statut}">${st[c.statut] || c.statut}</span>${c.debut >= auj ? ` <a href="#" onclick="annulerConge(${c.id});return false" style="font-size:13px">annuler</a>` : ""}</span></div>`).join("")
+      : `<p class="aide">Aucun congé demandé.</p>`;
+  } catch (e) { $("d-etat").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+async function soumettreDispos() {
+  const jours = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ jour: i, etat: $("dj-" + i).value, de: $("dd-" + i).value, a: $("da-" + i).value, note: $("dn-" + i).value.trim() }));
+  const temp = $("d-temp").checked;
+  const corps = { action: "dispo_soumettre", employe_id: moi.employe_id, code, jours, genre: temp ? "temporaire" : "recurrente",
+    debut: temp ? $("d-tdebut").value : null, fin: temp ? $("d-tfin").value : null, note: $("d-note").value.trim() };
+  if (temp && (!corps.debut || !corps.fin)) return message("d-msg", "Indique le début et la fin de la période.");
+  try { const { message: m } = await api(corps); message("d-msg", m, true); $("d-note").value = ""; await chargerDispos(); chargerGerance(); }
+  catch (e) { message("d-msg", e.message); }
+}
+async function demanderConge() {
+  const debut = $("k-debut").value, fin = $("k-fin").value || debut;
+  if (!debut) return message("k-msg", "Choisis la date du congé.");
+  const partiel = $("k-partiel").checked;
+  try {
+    const { message: m } = await api({ action: "conge_demander", employe_id: moi.employe_id, code, debut, fin,
+      de: partiel ? $("k-de").value : "", a: partiel ? $("k-a").value : "", motif: $("k-motif").value.trim() });
+    message("k-msg", m, true); $("k-debut").value = ""; $("k-fin").value = ""; $("k-motif").value = ""; $("k-partiel").checked = false; $("k-heures").classList.add("cache");
+    await chargerDispos(); chargerGerance();
+  } catch (e) { message("k-msg", e.message); }
+}
+async function annulerConge(idC) {
+  try { const { message: m } = await api({ action: "conge_annuler", employe_id: moi.employe_id, code, id: idC }); message("k-msg", m, true); await chargerDispos(); }
+  catch (e) { message("k-msg", e.message); }
+}
+// ---- Gérance : approbations et vue d'équipe ----
+async function chargerGerance() {
+  if (!moi || !code) return;
+  let d;
+  try { d = await api({ action: "gerance_dispos", employe_id: moi.employe_id, code }); }
+  catch (e) { $("c-gerance").style.display = "none"; return; }
+  $("c-gerance").style.display = "";
+  const n = d.dispos_en_attente.length + d.conges_en_attente.length;
+  $("g-pastille").textContent = n; $("g-pastille").classList.toggle("cache", !n);
+  const plage = (c) => `${dateCourte(c.debut)}${c.fin !== c.debut ? " au " + dateCourte(c.fin) : ""}${c.de ? ", " + hmTexte(c.de) + " à " + hmTexte(c.a) : ""}`;
+  const boutons = (genre, idD) => `<input type="text" id="gn-${genre}-${idD}" maxlength="300" placeholder="Note à l'employé (facultatif)" style="margin-top:8px;font-size:14px">` +
+    `<div><button class="mini" onclick="decider('${genre}',${idD},true)">Approuver</button><button class="mini gris" onclick="decider('${genre}',${idD},false)">Refuser</button></div>`;
+  let h = d.conges_en_attente.map((c) => `<div class="demande-g"><b>Congé — ${echapper(c.qui)}</b><br>${plage(c)}${c.motif ? "<br><i>" + echapper(c.motif) + "</i>" : ""}` +
+    `${c.conflits ? `<div class="msg err" style="margin-top:6px">À l'horaire : ${echapper(c.conflits)}. Il faudra le remplacer.</div>` : `<div class="aide" style="margin-top:4px">Pas à l'horaire ces jours-là.</div>`}${boutons("conge", c.id)}</div>`).join("");
+  h += d.dispos_en_attente.map((p) => {
+    const lignes = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const a = (p.avant || []).find((x) => x.jour === i), nv = (p.jours || []).find((x) => x.jour === i);
+      const change = texteJour(a) !== texteJour(nv);
+      return `<tr><th>${JOURS[i]}</th><td>${texteJour(a)}</td><td${change ? ' style="font-weight:700;background:#fff1c2"' : ""}>${texteJour(nv)}${nv && nv.note ? `<br><span class="r">${echapper(nv.note)}</span>` : ""}</td></tr>`;
+    }).join("");
+    return `<div class="demande-g"><b>Disponibilités — ${echapper(p.qui)}</b>${p.genre === "temporaire" ? ` (du ${dateCourte(p.debut)} au ${dateCourte(p.fin)})` : ""}` +
+      `${p.note ? "<br><i>" + echapper(p.note) + "</i>" : ""}<table class="grille" style="margin-top:6px"><tr><th></th><th>Avant</th><th>Demandé</th></tr>${lignes}</table>` +
+      `${p.conflits ? `<div class="msg err" style="margin-top:6px">En conflit avec l'horaire : ${echapper(p.conflits)}.</div>` : ""}${boutons("dispo", p.id)}</div>`;
+  }).join("");
+  $("g-demandes").innerHTML = h || `<p class="aide" style="margin:0">Rien à approuver.</p>`;
+  $("g-conges").innerHTML = d.conges_a_venir.length ? d.conges_a_venir.map((c) =>
+    `<div class="quart"><span>${echapper(c.qui)} <span class="r">${echapper(c.motif || "")}</span></span><span>${plage(c)}${c.conflits ? " ⚠️" : ""}</span></div>`).join("") : `<p class="aide" style="margin:0">Aucun.</p>`;
+  const cel = (j) => !j ? "<td>—</td>" : j.etat === "indispo" ? '<td class="non">✕</td>' : j.etat === "dispo" ? '<td class="oui">✓</td>' : `<td class="pl">${j.de.replace(/^0/, "").replace(":00", "")}–${j.a.replace(/^0/, "").replace(":00", "")}</td>`;
+  $("g-grille").innerHTML = `<table class="grille"><tr><th></th>${JOURS.map((x) => `<th>${x}</th>`).join("")}</tr>` +
+    d.equipe.map((e) => `<tr><th style="text-align:left">${echapper(e.qui)}</th>${[0, 1, 2, 3, 4, 5, 6].map((i) => cel((e.jours || []).find((x) => x.jour === i))).join("")}</tr>`).join("") + `</table>` +
+    `<p class="aide">✓ disponible · ✕ pas disponible · heures : disponible seulement pendant ces heures. « — » : pas encore de disponibilités.</p>`;
+}
+async function decider(genre, idD, ok) {
+  try {
+    const { message: m } = await api({ action: "gerance_decider", employe_id: moi.employe_id, code, genre, id: idD, ok, note: ($("gn-" + genre + "-" + idD) || {}).value || "" });
+    message("g-msg", m, true); await chargerGerance();
+  } catch (e) { message("g-msg", e.message); }
 }
 // ---- annonces (17 déc. 2026 : confirmation de lecture, publication par la gérance) ----
 let annoncesData = null, minuterieEquipe = null;
@@ -913,7 +1065,7 @@ async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
