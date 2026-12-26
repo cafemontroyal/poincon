@@ -5,385 +5,266 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f3b2d">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Poinçon MRE">
-<title>Poinçon — Mont Royal Express</title>
+<meta name="apple-mobile-web-app-title" content="MRE">
+<title>Mont Royal Express</title>
 <link rel="icon" type="image/png" href="icone.png">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="manifest" href="manifest.json">
 <style>
-  :root { --vert:#1f3b2d; --vert2:#2e5a43; --creme:#f6f1e7; --encre:#1d1d1b; --gris:#6b6b66; --rouge:#a3302a; --ok:#2e7d4f; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--creme); color:var(--encre); font-size:17px; line-height:1.45; }
-  header { background:var(--vert); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { font-size:18px; margin:0; font-weight:600; letter-spacing:.3px; }
-  header button { background:none; border:1px solid rgba(255,255,255,.5); color:#fff; border-radius:8px; padding:6px 10px; font-size:14px; }
-  main { max-width:520px; margin:0 auto; padding:18px 16px 60px; }
-  .carte { background:#fff; border-radius:14px; padding:18px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  h2 { font-size:17px; margin:0 0 12px; color:var(--vert); }
-  .nom { display:block; width:100%; text-align:left; background:#fff; border:1px solid #ddd6c8; border-radius:12px; padding:16px; margin-bottom:10px; font-size:18px; color:var(--encre); }
-  input, select, textarea { width:100%; font-size:18px; padding:12px; border:1px solid #cfc7b8; border-radius:10px; background:#fff; margin-bottom:12px; font-family:inherit; }
-  input.code { font-size:28px; letter-spacing:10px; text-align:center; }
-  .btn { display:block; width:100%; border:0; border-radius:12px; padding:16px; font-size:18px; font-weight:600; color:#fff; background:var(--vert2); }
-  .btn.gros { padding:26px; font-size:24px; }
-  .btn.sortir { background:var(--rouge); }
-  .btn[disabled] { opacity:.5; }
-  .lien { background:none; border:0; color:var(--vert2); text-decoration:underline; font-size:15px; padding:8px 0; }
-  .msg { padding:12px 14px; border-radius:10px; margin:12px 0 0; font-size:16px; }
-  .msg.ok { background:#e5f3ea; color:#1d5a37; }
-  .msg.err { background:#f8e4e2; color:#7d211c; }
-  .etat { font-size:16px; color:var(--gris); margin:0 0 14px; }
-  .etat b { color:var(--encre); }
-  .jour { margin:14px 0 6px; font-weight:600; color:var(--vert); }
-  .jour::first-letter, .question .q-jour::first-letter, .hjour h3 > span:first-child::first-letter { text-transform:uppercase; }
-  .quart { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:9px; background:#f7f4ee; margin-bottom:6px; font-size:15px; }
-  .quart.moi { background:#dff0e5; font-weight:600; }
-  .quart .r { color:var(--gris); font-weight:400; }
-  .annonce { border-left:4px solid var(--vert2); padding:6px 12px; margin-bottom:10px; }
-  .annonce small { color:var(--gris); }
-  .rang { display:flex; gap:10px; } .rang > * { flex:1; }
-  label { font-size:14px; color:var(--gris); display:block; margin-bottom:4px; }
-  .cache { display:none; }
-  .aide { font-size:14px; color:var(--gris); margin-top:10px; }
-  .gains { font-size:13px; color:var(--gris); margin-top:5px; line-height:1.5; }
-  .gains b { color:var(--encre); }
-  .pastille { display:inline-block; background:var(--rouge); color:#fff; border-radius:12px; font-size:13px; padding:1px 9px; margin-left:6px; vertical-align:middle; }
-  .pastille.cache { display:none; }
-  .bulle { max-width:85%; padding:9px 13px; border-radius:14px; margin:0 0 8px; font-size:16px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .bulle small { display:block; font-size:12px; opacity:.7; margin-top:3px; }
-  .bulle.eux { background:#f1ede4; border-bottom-left-radius:4px; }
-  .bulle.moi { background:#dff0e5; margin-left:auto; border-bottom-right-radius:4px; }
-  .bulle.neuf { box-shadow:inset 4px 0 0 var(--rouge); }
-  .question { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:14px; margin-bottom:12px; }
-  .question .q-jour { font-weight:600; color:var(--vert); margin-bottom:4px; }
-  .question .btn { padding:13px; font-size:17px; }
-  .btn.gris { background:#8a8a84; }
-  .onglets { display:flex; gap:6px; margin:0 0 12px; }
-  .onglets button { flex:1; border:1px solid #ddd6c8; background:#fff; border-radius:10px; padding:10px; font-size:15px; color:var(--encre); }
-  .onglets button.actif { background:var(--vert2); color:#fff; border-color:var(--vert2); }
-  .conv { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:#fff; border:1px solid #ece6d9; border-radius:12px; padding:12px 14px; margin-bottom:8px; font-size:16px; color:var(--encre); }
-  .conv small { display:block; color:var(--gris); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:230px; }
-  .membre { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ece6d9; padding:10px 0; gap:8px; }
-  .membre .qui small { display:block; color:var(--gris); font-size:13px; }
-  .membre .gestes { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
-  .membre .gestes a, .membre .gestes button { font-size:14px; padding:7px 10px; border-radius:9px; border:1px solid var(--vert2); color:var(--vert2); background:#fff; text-decoration:none; }
-  .point { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:5px; vertical-align:middle; }
-  .bulle .auteur { display:block; font-size:12px; font-weight:600; color:var(--vert); margin-bottom:2px; }
-  .annonce.importante { border-left-color:#c98a00; background:#fff7e0; border-radius:0 10px 10px 0; padding:10px 12px; }
-  .annonce h3 { font-size:16px; margin:0 0 4px; }
-  .annonce .corps { white-space:pre-wrap; }
-  .annonce .stats { font-size:13px; color:var(--gris); margin-top:6px; }
-  .mini { font-size:14px; padding:8px 12px; border-radius:9px; border:0; background:var(--vert2); color:#fff; margin:6px 6px 0 0; }
-  .mini.gris { background:#8a8a84; }
-  .djour { border-bottom:1px solid #ece6d9; padding:8px 0; }
-  .djour .ligne { display:flex; align-items:center; gap:8px; }
-  .djour .ligne b { width:42px; flex:none; }
-  .djour select { flex:1; }
-  .djour .plage { display:flex; gap:8px; margin-top:6px; padding-left:50px; }
-  .djour .plage.cache { display:none; }
-  .djour .note { margin-top:6px; padding-left:50px; }
-  .djour .note input { font-size:14px; padding:8px; }
-  .statut { font-size:13px; border-radius:8px; padding:2px 8px; margin-left:6px; }
-  .statut.en_attente { background:#fff1c2; } .statut.approuve, .statut.approuvee { background:#dff0e5; } .statut.refuse, .statut.refusee { background:#f6d8d5; }
-  .grille { width:100%; border-collapse:collapse; font-size:13px; }
-  .grille th, .grille td { border:1px solid #ece6d9; padding:4px; text-align:center; }
-  .grille td.non { background:#f6d8d5; } .grille td.oui { background:#dff0e5; } .grille td.pl { background:#fff7e0; }
-  .demande-g { background:#fff7e0; border:1px solid #ecd9a0; border-radius:12px; padding:12px; margin-bottom:10px; }
-  .hjour { border-top:1px solid #ece6d9; padding:10px 0; }
-  .hjour h3 { font-size:15px; margin:0 0 6px; color:var(--vert); display:flex; justify-content:space-between; gap:8px; }
-  .hjour > .meta { font-size:13px; color:var(--gris); }
-  .hq > div > span:last-child { white-space:nowrap; }
-  .hq { background:#f6f3ec; border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:15px; }
-  .hq.brouillon { background:#fff; border:1px dashed #b9b2a4; }
-  .hq .meta { font-size:13px; color:var(--gris); }
-  .hq .conf { font-size:13px; color:var(--rouge); }
-  .alerte { font-size:13px; color:var(--rouge); margin:2px 0 6px; }
-  .conf { font-size:13px; color:var(--rouge); margin-top:4px; }
-  .xform { background:#f7f4ee; border-radius:10px; padding:10px 12px; margin:6px 0 10px; }
-  .hform { background:#f1ede4; border-radius:10px; padding:10px; margin:6px 0; }
-  details { border-top:1px solid #ece6d9; padding:12px 0; }
-  details:first-of-type { border-top:0; padding-top:0; }
-  summary { font-weight:600; cursor:pointer; }
-  details p { margin:10px 0 0; font-size:15px; }
+:root{--fond:#f4f2ec;--carte:#fff;--creux:#efece4;--ligne:#e2ded3;--encre:#1b211d;--gris:#5f665f;--vert:#1f3b2d;--action:#24694a;--sur-action:#fff;--doux:#dcece2;--rouge:#a8322b;--rouge-doux:#f7e2df;--jaune:#fbeec4;--jaune-encre:#5b4300;--cuisine:#b4541f;--service:#24694a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fond:#111613;--carte:#1b221e;--creux:#27302a;--ligne:#333d36;--encre:#eef1ec;--gris:#a8b2aa;--vert:#a9d8be;--action:#7cc7a0;--sur-action:#0d1f16;--doux:#23392d;--rouge:#f0948b;--rouge-doux:#40221f;--jaune:#3d3314;--jaune-encre:#f5dc92;--cuisine:#eda274;--service:#7cc7a0;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--encre)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.cache{display:none!important}
+#haut{position:sticky;top:0;z-index:5;background:var(--fond);padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:8px;min-height:56px;max-width:600px;margin:0 auto}
+#haut h1{font-size:23px;line-height:1.2;margin:0;flex:1;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rond{border:0;background:var(--creux);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:600}
+.rond svg,.tab svg,.rangee svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:600px;margin:0 auto;padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
+.sans-nav main{padding-bottom:32px}
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--carte);border-top:1px solid var(--ligne);padding:4px 6px calc(4px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.tab{flex:1;max-width:120px;border:0;background:none;color:var(--gris);font-size:12.5px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-height:52px}
+.tab.actif{color:var(--action);font-weight:650}
+.tab .pastille{position:absolute;top:1px;left:calc(50% + 5px)}
+.pastille{display:inline-block;background:var(--rouge);color:var(--carte);border-radius:11px;font-size:12px;line-height:20px;min-width:20px;height:20px;text-align:center;padding:0 6px;font-weight:700}
+h2{font-size:18px;margin:24px 0 10px;font-weight:650;letter-spacing:-.005em}
+h2:first-child{margin-top:8px}
+.carte{background:var(--carte);border-radius:16px;padding:16px;margin-bottom:12px}
+.aide{font-size:15px;color:var(--gris);margin:8px 0}
+label{display:block;font-size:15px;color:var(--gris);margin:10px 0 4px}
+label.coche{display:flex;gap:10px;align-items:center;color:var(--encre);min-height:44px;margin:4px 0}
+label.coche input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--action)}
+input,select,textarea{width:100%;font-size:17px;padding:12px;border:1px solid var(--ligne);border-radius:12px;background:var(--carte);min-height:48px}
+input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;min-height:52px;font-size:17px;font-weight:650;color:var(--sur-action);background:var(--action);margin-top:10px}
+.btn.gris{background:var(--creux);color:var(--encre)}
+.btn.rouge{background:var(--rouge);color:var(--carte)}
+.btn[disabled]{opacity:.5}
+.lien{background:none;border:0;color:var(--action);font-size:16px;font-weight:600;padding:10px 0;min-height:44px;text-align:left}
+.carte a,.quart a{color:var(--action)}
+.rang{display:flex;gap:10px}.rang>*{flex:1;min-width:0}
+.msg{padding:12px 14px;border-radius:12px;margin-top:10px;font-size:16px}
+.msg.ok{background:var(--doux)}.msg.err{background:var(--rouge-doux)}
+/* poinçon */
+.heros{background:#1f3b2d;color:#fff;border-radius:22px;padding:20px;margin-bottom:14px}
+.heros .petit{opacity:.85;font-size:16px;margin:0}
+.heros .grand{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px;font-variant-numeric:tabular-nums}
+#b-poincon{width:100%;border:0;border-radius:16px;min-height:68px;font-size:21px;font-weight:700;margin-top:16px;background:#f6d77a;color:#2a2205}
+#b-poincon.sortir{background:#fff;color:#8d241e}
+#b-poincon[disabled]{opacity:.6}
+.heros .msg{color:var(--encre)}
+/* rangées */
+.rangee{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--carte);border:0;border-radius:16px;padding:12px 14px;margin-bottom:8px;min-height:64px}
+.rangee .txt{flex:1;min-width:0}
+.rangee b{display:block;font-weight:650}
+.rangee small{display:block;font-size:15px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rangee small.plie{white-space:normal}
+.rangee .fin{flex:none;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.rangee>svg.fl{width:18px;height:18px;color:var(--gris);flex:none}
+.date{flex:none;width:46px;text-align:center;line-height:1.1}
+.date i{display:block;font-style:normal;font-size:13px;color:var(--gris)}.date b{font-size:23px;font-variant-numeric:tabular-nums}
+.date.auj b,.date.auj i{color:var(--action)}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--doux);display:grid;place-items:center;font-weight:650;flex:none;position:relative}
+.avatar.la::after{content:"";position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#2f9a62;border:2px solid var(--carte)}
+.afaire{background:var(--jaune);color:var(--jaune-encre)}
+.afaire small{color:inherit}
+.question{background:var(--jaune);color:var(--jaune-encre);border-radius:16px;padding:16px;margin-bottom:10px}
+.question label{color:inherit}.question input,.question textarea{color:var(--encre)}
+.q-jour{font-weight:650}.q-jour::first-letter,.maj::first-letter{text-transform:uppercase}
+.etiq{display:inline-block;font-size:14px;border-radius:8px;padding:2px 8px;background:var(--creux);font-weight:500}
+.etiq.att{background:var(--jaune);color:var(--jaune-encre)}
+/* segments, semaine */
+.onglets{display:flex;background:var(--creux);border-radius:13px;padding:3px;margin:4px 0 14px}
+.onglets button{flex:1;border:0;background:none;border-radius:10px;padding:8px 4px;min-height:42px;font-size:16px;color:var(--gris)}
+.onglets button.actif{background:var(--carte);color:var(--encre);font-weight:650}
+.nav-sem{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-weight:650;text-align:center}
+.jours7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+.jours7 button{border:0;background:var(--carte);border-radius:13px;padding:7px 0 9px;font-size:13px;color:var(--gris);line-height:1.2;position:relative;min-height:58px}
+.jours7 button b{display:block;font-size:19px;color:var(--encre)}
+.jours7 button.actif{background:var(--action);color:var(--sur-action)}.jours7 button.actif b{color:inherit}
+.jours7 button.mien::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--action)}
+.jours7 button.mien.actif::after{background:var(--sur-action)}
+.poste{background:var(--carte);border-radius:16px;padding:6px 14px;margin-bottom:12px}
+.pers{padding:11px 0;border-top:1px solid var(--ligne)}.pers:first-child{border:0}
+.pers div:first-child{display:flex;justify-content:space-between;gap:8px}
+.pers.moi b::after{content:" (toi)";font-weight:500;color:var(--gris)}
+.barre{height:7px;border-radius:4px;background:var(--creux);margin-top:7px;position:relative}
+.barre i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--service)}.cuisine .barre i{background:var(--cuisine)}
+/* messages */
+.bulle{max-width:84%;padding:10px 14px;border-radius:18px;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content}
+.bulle small{display:block;font-size:13px;color:var(--gris);margin-top:3px}
+.bulle.eux{background:var(--carte);border-bottom-left-radius:5px}
+.bulle.moi{background:var(--doux);margin-left:auto;border-bottom-right-radius:5px}
+.bulle .auteur{display:block;font-size:14px;font-weight:650;color:var(--action)}
+.saisie{position:sticky;bottom:0;background:var(--fond);display:flex;gap:8px;align-items:flex-end;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.saisie textarea{resize:none;border-radius:22px;padding:11px 16px;max-height:140px}
+.saisie button{border:0;background:var(--action);color:var(--sur-action);width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center}
+.saisie svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fil:not(.cache){display:flex;flex-direction:column;min-height:calc(100dvh - 72px - env(safe-area-inset-top))}.fil>div:not(.saisie){flex:0 1 auto}.fil .saisie{margin-top:auto}.fil .bulle.moi{margin-left:auto}
+body:has(.fil:not(.cache)) main{padding-bottom:0}
+.nom{display:flex;align-items:center;width:100%;min-height:60px;text-align:left;background:var(--carte);border:0;border-radius:16px;padding:14px 18px;margin-bottom:8px;font-size:19px;font-weight:600}
+/* paie */
+.total{text-align:center;padding:22px 16px}.total .grand{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ligne)}.trois small{display:block;color:var(--gris);font-size:14px}.trois b{font-variant-numeric:tabular-nums}
+/* feuille du bas */
+#feuille{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;background:var(--carte);color:var(--encre);border-radius:24px 24px 0 0;max-height:88vh;overflow:auto}
+#feuille::backdrop{background:rgba(10,18,14,.5)}
+#feuille>div{padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+#feuille h2{margin:0 0 4px;font-size:21px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:20;max-width:560px;margin:0 auto;background:#17251d;color:#fff;border-radius:14px;padding:14px 16px;font-size:16px;opacity:0;transform:translateY(12px);pointer-events:none;transition:.2s}
+#toast.la{opacity:1;transform:none}#toast.err{background:#7d211c}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+/* gérance (outils d'horaire et approbations) */
+.quart{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--creux);margin-bottom:6px;font-size:16px}
+.r{color:var(--gris);font-weight:400}
+.mini{font-size:15px;padding:9px 14px;min-height:42px;border-radius:11px;border:0;background:var(--action);color:var(--sur-action);margin:8px 6px 0 0;font-weight:600}
+.mini.gris{background:var(--creux);color:var(--encre)}
+.demande-g{background:var(--jaune);color:var(--jaune-encre);border-radius:16px;padding:14px;margin-bottom:10px}
+.demande-g .aide,.demande-g .r{color:inherit}.demande-g input{color:var(--encre)}
+.hjour{border-top:1px solid var(--ligne);padding:12px 0}
+.hjour h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hjour h3>span:first-child::first-letter{text-transform:uppercase}
+.meta{font-size:14px;color:var(--gris)}
+.hq{background:var(--creux);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:16px}
+.hq.brouillon{background:none;border:1.5px dashed var(--gris)}
+.hq>div>span:last-child{white-space:nowrap}
+.conf,.alerte{font-size:15px;color:var(--rouge);margin-top:4px}
+.hform{background:var(--creux);border-radius:14px;padding:14px;margin:8px 0}
+.grille{width:100%;border-collapse:collapse;font-size:14px}.grille th,.grille td{border:1px solid var(--ligne);padding:6px 4px;text-align:center}
+.grille td.non{background:var(--rouge-doux)}.grille td.oui{background:var(--doux)}.grille td.pl{background:var(--jaune);color:var(--jaune-encre)}
+.djour{border-top:1px solid var(--ligne);padding:10px 0}.djour:first-child{border:0}
+.djour .ligne{display:flex;align-items:center;gap:8px}.djour .ligne b{width:44px;flex:none}
+.djour .plage input{min-width:0;flex:1 1 0;width:0;padding-left:10px;padding-right:6px}.djour .plage{display:flex;gap:8px;margin-top:8px;padding-left:52px}.djour .note{margin-top:8px;padding-left:52px}
+.statut{font-size:14px;border-radius:8px;padding:2px 8px;background:var(--creux)}
+.statut.en_attente{background:var(--jaune);color:var(--jaune-encre)}.statut.approuve,.statut.approuvee{background:var(--doux)}.statut.refuse,.statut.refusee{background:var(--rouge-doux)}
+.annonce{background:var(--carte);border-radius:16px;padding:16px;margin-bottom:10px}
+.annonce.importante{background:var(--jaune);color:var(--jaune-encre)}.annonce h3{margin:0 0 4px;font-size:18px}.annonce .corps{white-space:pre-wrap}.annonce small,.stats{display:block;font-size:14px;color:var(--gris);margin-top:8px}.annonce.importante small{color:inherit}
+details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{border:0}summary{font-weight:600;cursor:pointer;padding:10px 0;min-height:44px}details p{margin:0 0 12px;font-size:16px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Mont Royal Express</h1>
-  <button id="b-changer" class="cache" onclick="changer()">Changer</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-accueil" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-horaire" viewBox="0 0 24 24"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 11h16M8 3v4M16 3v4"/></symbol>
+<symbol id="i-messages" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="i-paie" viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5C16 6 14.3 5.5 12 5.5c-2.5 0-4.3 1-4.3 3s1.800 2.7 4.3 3.3 4.5 1.3 4.5 3.4-2 3.3-4.5 3.3-4.5-.8-5-2.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+<symbol id="i-gerance" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H6a1 1 0 0 0-1 1v14h14V6a1 1 0 0 0-1-1h-3M9 14l2 2 4-4"/></symbol>
+<symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-fl" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-envoi" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-annonce" viewBox="0 0 24 24"><path d="M4 10v4h3l8 5V5l-8 5zM18.5 9.5a4 4 0 0 1 0 5"/></symbol>
+<symbol id="i-equipe" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.800 3 5.5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="i-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.1"/></symbol>
+<symbol id="i-sortie" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></symbol>
+</svg>
+<header id="haut">
+  <button id="b-retour" class="rond cache" onclick="history.back()" aria-label="Retour"><svg><use href="#i-retour"/></svg></button>
+  <h1 id="titre">Mont Royal Express</h1>
+  <button id="b-changer" class="btn gris cache" style="width:auto;margin:0;min-height:44px;padding:8px 16px" onclick="changer()">Changer</button>
 </header>
 <main>
+<section id="v-attente" class="cache"><div class="carte"><h2>Poste de poinçon en attente</h2><p>Cet ordinateur demande à devenir un poste de poinçon du restaurant.</p><p class="aide">Alexandre doit l'approuver. Cette page se met à jour toute seule.</p></div></section>
+<section id="v-noms" class="cache"><h2>Qui es-tu ?</h2><div id="liste-noms">Chargement…</div></section>
+<section id="v-code" class="cache"><div class="carte">
+  <h2 id="code-titre"></h2><p id="code-explic" class="aide"></p>
+  <input id="code1" class="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••" aria-label="Ton code">
+  <input id="code2" class="code cache" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="encore" aria-label="Ton code, encore une fois">
+  <button class="btn" id="b-code" onclick="validerCode()">Continuer</button><div id="code-msg"></div>
+  <div class="rang" style="margin-top:8px"><button class="lien" onclick="changer()">Ce n'est pas moi</button><button class="lien" id="b-oubli" style="text-align:right" onclick="codeOublie()">J'ai oublié mon code</button></div>
+</div></section>
 
-  <!-- Poste en attente d'approbation -->
-  <section id="v-attente" class="cache">
-    <div class="carte">
-      <h2>Poste de poinçon en attente</h2>
-      <p>Cet ordinateur demande à devenir un poste de poinçon du restaurant.</p>
-      <p class="aide">Alexandre doit l'approuver. Cette page se met à jour toute seule.</p>
-    </div>
-  </section>
-
-  <!-- 1. Choisir son nom -->
-  <section id="v-noms" class="cache">
-    <div class="carte">
-      <h2>Qui êtes-vous ?</h2>
-      <div id="liste-noms">Chargement…</div>
-    </div>
-  </section>
-
-  <!-- 2. Code -->
-  <section id="v-code" class="cache">
-    <div class="carte">
-      <h2 id="code-titre"></h2>
-      <p id="code-explic" class="aide" style="margin-top:0"></p>
-      <input id="code1" class="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••">
-      <input id="code2" class="code cache" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="encore">
-      <button class="btn" id="b-code" onclick="validerCode()">Continuer</button>
-      <div id="code-msg"></div>
-      <button class="lien" onclick="changer()">← Ce n'est pas moi</button>
-      <button class="lien cache" id="b-oubli" style="float:right" onclick="codeOublie()">J'ai oublié mon code</button>
-    </div>
-  </section>
-
-  <!-- 3. Accueil -->
-  <section id="v-accueil" class="cache">
-    <div class="carte">
-      <h2 id="bonjour"></h2>
-      <p class="etat" id="etat"></p>
-      <button class="btn gros" id="b-poincon" onclick="poinconner()">Entrer</button>
-      <div id="poincon-msg"></div>
-      <div id="guide-position"></div>
-      <p class="aide" id="aide-poincon">Le poinçon se fait sur place. La première fois, le téléphone demande la permission d'utiliser votre position : touchez « Autoriser ».</p>
-    </div>
-
-    <div class="carte cache" id="c-annonces">
-      <h2>Annonces<span id="a-pastille" class="pastille cache"></span></h2>
-      <div id="a-publier" class="cache">
-        <button class="lien" id="a-ouvrir" onclick="formAnnonce(true)">+ Publier une annonce</button>
-        <div id="a-form" class="cache" style="background:#f1ede4;border-radius:10px;padding:12px;margin:6px 0 12px">
-          <label for="a-titre">Titre</label><input id="a-titre" type="text" maxlength="120" placeholder="Ex. : Fermeture à 14 h dimanche">
-          <label for="a-texte" style="margin-top:8px">Texte</label><textarea id="a-texte" rows="4" maxlength="4000"></textarea>
-          <label for="a-cible" style="margin-top:8px">Pour qui</label>
-          <select id="a-cible"><option value="tous">Toute l'équipe</option><option value="aujourdhui">Ceux qui travaillent aujourd'hui</option><option value="cuisine">La cuisine</option><option value="service">Le service</option></select>
-          <label for="a-jours" style="margin-top:8px">Affichée pendant</label>
-          <select id="a-jours"><option value="0">Jusqu'à ce que je la retire</option><option value="1">1 jour</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select>
-          <label style="margin-top:10px;color:var(--encre);font-size:15px"><input type="checkbox" id="a-importante" style="width:auto;margin-right:6px">À lire absolument (chacun doit toucher « J'ai lu »)</label>
-          <label style="color:var(--encre);font-size:15px"><input type="checkbox" id="a-texto" style="width:auto;margin-right:6px">Envoyer aussi par texto</label>
-          <label style="color:var(--encre);font-size:15px"><input type="checkbox" id="a-epingler" style="width:auto;margin-right:6px">Épingler en haut</label>
-          <div class="rang" style="margin-top:8px"><button class="btn" onclick="publierAnnonce()">Publier</button><button class="btn gris" onclick="formAnnonce(false)">Annuler</button></div>
-        </div>
-      </div>
-      <div id="annonces"></div>
-      <div id="a-msg"></div>
-    </div>
-
-    <div class="carte" id="c-messages">
-      <h2>Mes messages<span id="m-pastille" class="pastille cache"></span></h2>
-      <div id="m-questions"></div>
-      <button class="lien cache" id="m-plus" onclick="filComplet = true; afficherMessages()">Voir les messages plus anciens</button>
-      <div id="m-fil"></div>
-      <label for="m-texte">Écrire (l'assistant répond tout de suite ; la gérance voit tout)</label>
-      <textarea id="m-texte" rows="2" maxlength="1000" placeholder="Ex. : j'ai oublié de poinçonner mardi, je suis partie à 15 h."></textarea>
-      <button class="btn" id="m-envoyer" onclick="envoyerMessage()">Envoyer</button>
-      <div id="m-msg"></div>
-    </div>
-
-    <div class="carte" id="c-equipe">
-      <h2>Équipe<span id="e-pastille" class="pastille cache"></span></h2>
-      <div class="onglets"><button id="o-disc" class="actif" onclick="ongletEquipe('disc')">Discussions</button><button id="o-annu" onclick="ongletEquipe('annu')">Annuaire</button></div>
-      <div id="e-disc">
-        <div id="e-liste"></div>
-        <div id="e-fil" class="cache">
-          <button class="lien" onclick="fermerConv()">← Toutes les discussions</button>
-          <h2 id="e-titre" style="margin:4px 0 10px"></h2>
-          <div id="e-messages"></div>
-          <textarea id="e-texte" rows="2" maxlength="1000" placeholder="Écris ton message…"></textarea>
-          <button class="btn" id="e-envoyer" onclick="ecrireConv()">Envoyer</button>
-        </div>
-        <p class="aide" id="e-aide">Écris à un collègue depuis l'annuaire, ou à toute l'équipe dans « Équipe ». La personne reçoit un texto si elle n'a pas lu ton message après 15 minutes (de 7 h à 21 h).</p>
-      </div>
-      <div id="e-annu" class="cache">
-        <label style="color:var(--encre);font-size:15px;margin-bottom:10px"><input type="checkbox" id="e-partage" style="width:auto;margin-right:6px" onchange="partagerTel(this.checked)">Montrer mon numéro de cellulaire à l'équipe</label>
-        <div id="e-membres">Chargement…</div>
-        <p class="aide">Le point vert : en service en ce moment. Les numéros s'affichent seulement pour ceux qui ont choisi de les montrer. La gérance voit tous les numéros.</p>
-      </div>
-      <div id="e-msg"></div>
-    </div>
-
-    <div class="carte">
-      <h2>Mes journées</h2>
-      <div class="rang">
-        <button class="lien" onclick="periode(1)">← Période d'avant</button>
-        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
-      </div>
-      <div id="f-corriger" class="cache" style="background:#fff7e0;border-radius:10px;padding:12px;margin:10px 0">
-        <b id="fc-titre">Corriger un poinçon</b>
-        <label for="fc-jour" style="margin-top:8px">Jour</label><input id="fc-jour" type="date">
-        <div class="rang">
-          <div><label for="fc-entree">Arrivée</label><input id="fc-entree" type="time"></div>
-          <div><label for="fc-sortie">Départ</label><input id="fc-sortie" type="time"></div>
-        </div>
-        <label for="fc-raison">Raison</label>
-        <input id="fc-raison" type="text" maxlength="300" placeholder="Ex. : oublié de poinçonner en partant">
-        <div class="rang"><button class="btn" onclick="enregistrerCorrection()">Enregistrer</button><button class="btn" style="background:#8a8a84" onclick="fermerCorrection()">Annuler</button></div>
-        <div id="fc-msg"></div>
-      </div>
-      <div id="poincons">Chargement…</div>
-      <p class="aide">Le gros montant de chaque journée comprend le salaire et les pourboires. Les semaines vont du dimanche au samedi, comme la paie. Vous seul voyez vos chiffres. Ceux faits dans 7shifts apparaissent ici le lendemain. Une erreur ? Faites une demande de correction plus bas.</p>
-    </div>
-
-    <div class="carte">
-      <h2>Ma période de paie</h2>
-      <div class="rang">
-        <button class="lien" onclick="periode(1)">← Période d'avant</button>
-        <button class="lien" style="text-align:right" onclick="periode(-1)">Période suivante →</button>
-      </div>
-      <div id="paie">Chargement…</div>
-      <p class="aide">Vous seul voyez ces chiffres. Le salaire est une estimation brute (heures × taux), avant les retenues : le montant officiel est celui du talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
-    </div>
-
-    <div class="carte">
-      <h2>Horaire</h2>
-      <div class="rang">
-        <button class="lien" onclick="semaine(-7)">← Semaine d'avant</button>
-        <button class="lien" style="text-align:right" onclick="semaine(7)">Semaine suivante →</button>
-      </div>
-      <div id="horaire"></div>
-    </div>
-
-    <div class="carte" id="c-echanges">
-      <h2>Échanger un quart<span id="x-pastille" class="pastille cache"></span></h2>
-      <div id="x-offerts"></div>
-      <div id="x-prends"></div>
-      <div class="jour">Mes quarts à venir</div>
-      <div id="x-jours">Chargement…</div>
-      <div id="x-msg"></div>
-      <p class="aide">Tu ne peux pas venir ? Offre ton quart à un collègue ou à toute l'équipe. Il reste à toi tant que la gérance n'a pas approuvé l'échange : tu es avisé dans l'appli et par texto.</p>
-    </div>
-
-    <div class="carte" id="c-gerance" style="display:none">
-      <h2>Gérance — à approuver<span id="g-pastille" class="pastille cache"></span></h2>
-      <div id="g-demandes"></div>
-      <h2 style="margin-top:16px">Congés approuvés à venir</h2>
-      <div id="g-conges"></div>
-      <h2 style="margin-top:16px">Disponibilités de l'équipe</h2>
-      <div id="g-grille" style="overflow-x:auto"></div>
-      <div id="g-msg"></div>
-    </div>
-
-    <div class="carte" id="c-horaire-g" style="display:none">
-      <h2>Bâtir l'horaire</h2>
-      <div class="rang">
-        <button class="lien" onclick="semaineG(-7)">← Semaine d'avant</button>
-        <button class="lien" style="text-align:right" onclick="semaineG(7)">Semaine suivante →</button>
-      </div>
-      <div id="hg-titre" style="font-weight:600;margin:4px 0 8px"></div>
-      <div id="hg-jours">Chargement…</div>
-      <div id="hg-totaux"></div>
-      <div class="rang" style="margin-top:10px"><button class="btn gris" onclick="copierSemaine()">Copier la semaine d'avant</button><button class="btn" id="hg-publier" onclick="publierSemaine()">Publier</button></div>
-      <p class="aide">Les nouveaux quarts sont des brouillons (encadrés en pointillé) : les employés ne les voient pas avant « Publier ». À la publication, chaque employé touché reçoit un texto. ⚠️ = conflit avec ses disponibilités, un congé ou un autre quart.</p>
-      <div id="hg-msg"></div>
-    </div>
-
-    <div class="carte" id="c-dispos">
-      <h2>Mes disponibilités et congés</h2>
-      <div class="onglets"><button id="o-dispo" class="actif" onclick="ongletDispo('dispo')">Disponibilités</button><button id="o-conge" onclick="ongletDispo('conge')">Congés</button></div>
-      <div id="d-dispo">
-        <div id="d-etat" class="aide" style="margin-top:0"></div>
-        <div id="d-jours"></div>
-        <label style="margin-top:10px;color:var(--encre);font-size:15px"><input type="checkbox" id="d-temp" style="width:auto;margin-right:6px" onchange="$('d-periode').classList.toggle('cache', !this.checked)">Seulement pour une période (ex. : examens, vacances scolaires)</label>
-        <div id="d-periode" class="rang cache"><div><label for="d-tdebut">Du</label><input id="d-tdebut" type="date"></div><div><label for="d-tfin">Au</label><input id="d-tfin" type="date"></div></div>
-        <label for="d-note" style="margin-top:8px">Message à la gérance (facultatif)</label><input id="d-note" type="text" maxlength="300">
-        <button class="btn" style="margin-top:10px" onclick="soumettreDispos()">Envoyer pour approbation</button>
-        <div id="d-msg"></div>
-      </div>
-      <div id="d-conge" class="cache">
-        <div class="rang"><div><label for="k-debut">Du</label><input id="k-debut" type="date"></div><div><label for="k-fin">Au</label><input id="k-fin" type="date"></div></div>
-        <label style="margin-top:8px;color:var(--encre);font-size:15px"><input type="checkbox" id="k-partiel" style="width:auto;margin-right:6px" onchange="$('k-heures').classList.toggle('cache', !this.checked)">Une partie de la journée seulement</label>
-        <div id="k-heures" class="rang cache"><div><label for="k-de">De</label><input id="k-de" type="time"></div><div><label for="k-a">À</label><input id="k-a" type="time"></div></div>
-        <label for="k-motif" style="margin-top:8px">Raison (facultatif)</label><input id="k-motif" type="text" maxlength="300" placeholder="Ex. : rendez-vous">
-        <button class="btn" style="margin-top:10px" onclick="demanderConge()">Demander ce congé</button>
-        <div id="k-msg"></div>
-        <div id="k-liste" style="margin-top:12px"></div>
-      </div>
-    </div>
-
-    <div class="carte">
-      <h2>Faire une demande</h2>
-      <p class="aide" style="margin-top:0">Pour un congé ou tes disponibilités, utilise « Mes disponibilités et congés » ; pour donner ou prendre un quart, « Échanger un quart ».</p>
-      <label for="d-type">Type</label>
-      <select id="d-type">
-        <option value="autre">Autre</option>
-      </select>
-      <div class="rang">
-        <div><label for="d-debut">Du</label><input id="d-debut" type="date"></div>
-        <div><label for="d-fin">Au</label><input id="d-fin" type="date"></div>
-      </div>
-      <label for="d-detail">Détails</label>
-      <textarea id="d-detail" rows="3" maxlength="1000" placeholder="Ex. : une question pour Alexandre…"></textarea>
-      <button class="btn" onclick="demander()">Envoyer à Alexandre</button>
-      <div id="demande-msg"></div>
-    </div>
-    <div class="carte">
-      <h2>Demander une correction (anciens poinçons)</h2>
-      <p class="aide" style="margin-top:0">Pour un poinçon fait dans 7shifts ou d'une période de paie terminée. Pour la période en cours, corrigez-le vous-même dans « Mes journées », en haut.</p>
-      <label for="c-date">Jour du quart</label>
-      <input id="c-date" type="date">
-      <div class="rang">
-        <div><label for="c-entree">Heure d'arrivée</label><input id="c-entree" type="time"></div>
-        <div><label for="c-sortie">Heure de départ</label><input id="c-sortie" type="time"></div>
-      </div>
-      <label for="c-raison">Raison</label>
-      <textarea id="c-raison" rows="2" maxlength="600" placeholder="Ex. : j'ai oublié de poinçonner en partant."></textarea>
-      <button class="btn" onclick="corriger()">Envoyer la demande</button>
-      <div id="correction-msg"></div>
-    </div>
-
-    <div class="carte">
-      <h2>Changer mon code</h2>
-      <div class="rang">
-        <div><label for="n-code1">Nouveau code</label><input id="n-code1" class="code" style="font-size:22px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-        <div><label for="n-code2">Encore</label><input id="n-code2" class="code" style="font-size:22px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-      </div>
-      <button class="btn" onclick="changerCode()">Changer mon code</button>
-      <div id="ncode-msg"></div>
-      <p class="aide">4 à 6 chiffres. Gardez-le pour vous : ne le donnez à personne, même pas pour un test.</p>
-    </div>
-
-    <div class="carte">
-      <h2>Un problème avec l'appli ?</h2>
-      <p class="aide" style="margin-top:0">Regardez d'abord l'aide plus bas. Sinon, écrivez ce qui ne marche pas. C'est lu une fois par jour.</p>
-      <textarea id="p-detail" rows="3" maxlength="900" placeholder="Ex. : le bouton Entrer ne répond pas depuis ce matin."></textarea>
-      <button class="btn" onclick="signaler()">Signaler le problème</button>
-      <div id="probleme-msg"></div>
-    </div>
-  </section>
-
-  <!-- Aide : visible partout, même sans code -->
-  <section class="carte" id="c-aide">
-    <h2>Aide</h2>
-    <details><summary>J'ai oublié mon code</summary>
-      <p>Choisissez votre nom, puis touchez « J'ai oublié mon code ». Quand il sera remis à zéro, vous en choisirez un nouveau ici. En attendant, notez vos heures : vous pourrez demander la correction.</p></details>
-    <details><summary>« La position est refusée »</summary>
-      <p>Touchez « Entrer » : la page affiche les étapes pour votre téléphone.</p>
-      <p><b>iPhone (Safari) :</b> bouton « aA » ou icône de la page, à gauche de l'adresse → Réglages du site web → Position → Autoriser.</p>
-      <p><b>Android (Chrome) :</b> icône à gauche de l'adresse → Autorisations → Position → Autoriser.</p>
-      <p>Pas de position ? Poinçonnez sur l'ordinateur de gérance (icône MRE).</p></details>
-    <details><summary>« Vous êtes à … m du restaurant » alors que je suis sur place</summary>
-      <p>Activez le Wi-Fi (même sans vous connecter), attendez quelques secondes près d'une fenêtre, puis réessayez. Si ça refuse encore, poinçonnez sur l'ordinateur de gérance (icône MRE en bas de l'écran), ou faites une « demande de correction » dans cette page.</p></details>
-    <details><summary>J'ai oublié de poinçonner</summary>
-      <p>Entrez avec votre code. Dans « Mes journées », touchez « Corriger ce poinçon » ou « Ajouter un poinçon oublié ». La correction est approuvée avant la paie.</p></details>
-    <details><summary>Mettre la page sur mon écran d'accueil</summary>
-      <p><b>iPhone (Safari) :</b> bouton Partager (le carré avec une flèche) → « Sur l'écran d'accueil ». Si l'iPhone propose « Ouvrir comme app web », désactivez-le : la position fonctionne mieux dans Safari.</p>
-      <p><b>Android (Chrome) :</b> les trois points en haut → « Ajouter à l'écran d'accueil ».</p></details>
-    <details><summary>Ce n'est pas mon nom qui s'affiche</summary>
-      <p>Touchez « Changer » en haut à droite, puis choisissez votre nom.</p></details>
-  </section>
-
+<section id="v-accueil" class="cache">
+<!-- ACCUEIL -->
+<div class="page" id="t-accueil">
+  <div class="heros">
+    <p class="petit" id="h-petit">Bonjour</p><p class="grand" id="h-grand">…</p><p class="petit" id="etat"></p>
+    <button id="b-poincon" onclick="toucherPoincon()">Commencer mon quart</button>
+    <div id="poincon-msg"></div><div id="guide-position"></div>
+  </div>
+  <div id="m-questions"></div><div id="a-faire"></div>
+  <div id="ac-equipe"></div><div id="ac-quarts"></div><div id="ac-annonces"></div>
+</div>
+<!-- HORAIRE -->
+<div class="page cache" id="t-horaire">
+  <div class="onglets"><button id="o-mien" class="actif" onclick="vueHoraire('mien')">Mes quarts</button><button id="o-tous" onclick="vueHoraire('tous')">Toute l'équipe</button></div>
+  <div id="h-mien"><div id="x-offerts"></div><div id="x-prends"></div><div id="h-liste">Chargement…</div>
+    <h2>Absences</h2>
+    <button class="rangee" onclick="ouvrir('p-dispos');ongletDispo('conge')"><span class="txt"><b>Demander un congé</b><small>Une journée, une partie de journée, des vacances</small></span><svg class="fl"><use href="#i-fl"/></svg></button>
+    <button class="rangee" onclick="ouvrir('p-dispos');ongletDispo('dispo')"><span class="txt"><b>Mes disponibilités</b><small>Les jours et les heures où tu peux travailler</small></span><svg class="fl"><use href="#i-fl"/></svg></button>
+  </div>
+  <div id="h-tous" class="cache"><div class="nav-sem"><button class="rond" onclick="semaine(-7)" aria-label="Semaine d'avant"><svg><use href="#i-retour"/></svg></button><span id="h-sem"></span><button class="rond" onclick="semaine(7)" aria-label="Semaine suivante"><svg><use href="#i-fl"/></svg></button></div><div class="jours7" id="h-jours7"></div><div id="h-jour"></div></div>
+</div>
+<!-- MESSAGES -->
+<div class="page cache" id="t-messages"><div id="e-liste">Chargement…</div><button class="btn gris" onclick="ouvrir('p-annuaire')">Écrire à un collègue</button></div>
+<!-- PAIE -->
+<div class="page cache" id="t-paie">
+  <div class="nav-sem"><button class="rond" id="b-per-av" onclick="periode(1)" aria-label="Période d'avant"><svg><use href="#i-retour"/></svg></button><span id="paie-titre"></span><button class="rond" id="b-per-ap" onclick="periode(-1)" aria-label="Période suivante"><svg><use href="#i-fl"/></svg></button></div>
+  <div id="paie">Chargement…</div><div id="poincons"></div>
+  <button class="btn gris" onclick="ouvrirCorrection(null)">Ajouter un poinçon oublié</button>
+  <p class="aide">Toi seul vois ces chiffres. Le salaire est une estimation avant les retenues : le montant officiel est celui de ton talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
+</div>
+<!-- GÉRANCE -->
+<div class="page cache" id="t-gerance">
+  <div class="onglets"><button id="og-app" class="actif" onclick="vueGerance('app')">À approuver</button><button id="og-hor" onclick="vueGerance('hor')">Horaire</button><button id="og-dis" onclick="vueGerance('dis')">Équipe</button></div>
+  <div id="c-gerance"><div id="gv-app"><div id="g-demandes"></div><div id="g-msg"></div><h2>Congés à venir</h2><div id="g-conges"></div><button class="btn gris" onclick="ouvrir('p-annonces');formAnnonce(true)">Publier une annonce</button></div>
+    <div id="gv-dis" class="cache"><h2>Disponibilités de l'équipe</h2><div class="carte" id="g-grille" style="overflow-x:auto"></div></div></div>
+  <div id="gv-hor" class="cache"><div id="c-horaire-g" class="carte">
+    <div class="nav-sem"><button class="rond" onclick="semaineG(-7)" aria-label="Semaine d'avant"><svg><use href="#i-retour"/></svg></button><span id="hg-titre"></span><button class="rond" onclick="semaineG(7)" aria-label="Semaine suivante"><svg><use href="#i-fl"/></svg></button></div>
+    <div id="hg-jours">Chargement…</div><div id="hg-totaux"></div>
+    <div class="rang"><button class="btn gris" onclick="copierSemaine()">Copier la semaine d'avant</button><button class="btn" id="hg-publier" onclick="publierSemaine()">Publier</button></div><div id="hg-msg"></div>
+    <p class="aide">En pointillé : brouillons, invisibles pour l'équipe avant « Publier ». À la publication, chaque employé touché reçoit un texto.</p></div></div>
+</div>
+<!-- PLUS -->
+<div class="page cache" id="t-plus"><div id="plus-liste"></div></div>
+<!-- SOUS-PAGES -->
+<div class="page fil cache" id="p-gerance-fil" data-titre="Gérance et assistant">
+  <p class="aide">L'assistant répond tout de suite. La gérance voit tout.</p>
+  <button class="lien cache" id="m-plus" onclick="filComplet=true;afficherMessages()">Voir les messages plus anciens</button><div id="m-fil"></div><div id="m-msg"></div>
+  <div class="saisie"><textarea id="m-texte" rows="1" maxlength="1000" placeholder="Écris ton message" aria-label="Ton message"></textarea><button id="m-envoyer" onclick="envoyerMessage()" aria-label="Envoyer"><svg><use href="#i-envoi"/></svg></button></div></div>
+<div class="page fil cache" id="p-conv" data-titre="Discussion"><div id="e-messages"></div>
+  <div class="saisie"><textarea id="e-texte" rows="1" maxlength="1000" placeholder="Écris ton message" aria-label="Ton message"></textarea><button id="e-envoyer" onclick="ecrireConv()" aria-label="Envoyer"><svg><use href="#i-envoi"/></svg></button></div></div>
+<div class="page cache" id="p-annuaire" data-titre="Équipe"><div id="e-membres">Chargement…</div><div class="carte"><label class="coche"><input type="checkbox" id="e-partage" onchange="partagerTel(this.checked)">Montrer mon numéro de cellulaire à l'équipe</label><p class="aide">Le point vert : en service en ce moment. La gérance voit tous les numéros.</p></div></div>
+<div class="page cache" id="p-annonces" data-titre="Annonces">
+  <div id="a-publier" class="cache"><button class="btn gris" id="a-ouvrir" style="margin:0 0 12px" onclick="formAnnonce(true)">Publier une annonce</button>
+    <div id="a-form" class="cache carte"><label for="a-titre">Titre</label><input id="a-titre" type="text" maxlength="120" placeholder="Ex. : Fermeture à 14 h dimanche"><label for="a-texte">Texte</label><textarea id="a-texte" rows="4" maxlength="4000"></textarea>
+      <label for="a-cible">Pour qui</label><select id="a-cible"><option value="tous">Toute l'équipe</option><option value="aujourdhui">Ceux qui travaillent aujourd'hui</option><option value="cuisine">La cuisine</option><option value="service">Le service</option></select>
+      <label for="a-jours">Affichée pendant</label><select id="a-jours"><option value="0">Jusqu'à ce que je la retire</option><option value="1">1 jour</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select>
+      <label class="coche"><input type="checkbox" id="a-importante">À lire absolument</label><label class="coche"><input type="checkbox" id="a-texto">Envoyer aussi par texto</label><label class="coche"><input type="checkbox" id="a-epingler">Épingler en haut</label>
+      <div class="rang"><button class="btn gris" onclick="formAnnonce(false)">Annuler</button><button class="btn" onclick="publierAnnonce()">Publier</button></div></div></div>
+  <div id="annonces"></div><div id="a-msg"></div></div>
+<div class="page cache" id="p-dispos" data-titre="Disponibilités et congés">
+  <div class="onglets"><button id="o-conge" onclick="ongletDispo('conge')">Congés</button><button id="o-dispo" class="actif" onclick="ongletDispo('dispo')">Disponibilités</button></div>
+  <div id="d-dispo"><div id="d-etat" class="aide"></div><div class="carte" id="d-jours"></div><div class="carte"><label class="coche"><input type="checkbox" id="d-temp" onchange="$('d-periode').classList.toggle('cache',!this.checked)">Seulement pour une période</label>
+    <div id="d-periode" class="rang cache"><div><label for="d-tdebut">Du</label><input id="d-tdebut" type="date"></div><div><label for="d-tfin">Au</label><input id="d-tfin" type="date"></div></div>
+    <label for="d-note">Message à la gérance (facultatif)</label><input id="d-note" type="text" maxlength="300"><button class="btn" onclick="soumettreDispos()">Envoyer pour approbation</button><div id="d-msg"></div></div></div>
+  <div id="d-conge" class="cache"><div class="carte"><div class="rang"><div><label for="k-debut">Du</label><input id="k-debut" type="date"></div><div><label for="k-fin">Au</label><input id="k-fin" type="date"></div></div>
+    <label class="coche"><input type="checkbox" id="k-partiel" onchange="$('k-heures').classList.toggle('cache',!this.checked)">Une partie de la journée seulement</label>
+    <div id="k-heures" class="rang cache"><div><label for="k-de">De</label><input id="k-de" type="time"></div><div><label for="k-a">À</label><input id="k-a" type="time"></div></div>
+    <label for="k-motif">Raison (facultatif)</label><input id="k-motif" type="text" maxlength="300" placeholder="Ex. : rendez-vous"><button class="btn" onclick="demanderConge()">Demander ce congé</button><div id="k-msg"></div></div><div id="k-liste"></div></div></div>
+<div class="page cache" id="p-code" data-titre="Changer mon code"><div class="carte"><div class="rang"><div><label for="n-code1">Nouveau code</label><input id="n-code1" class="code" style="font-size:24px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div><div><label for="n-code2">Encore</label><input id="n-code2" class="code" style="font-size:24px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div></div><button class="btn" onclick="changerCode()">Changer mon code</button><div id="ncode-msg"></div><p class="aide">4 à 6 chiffres. Garde-le pour toi : ne le donne à personne.</p></div></div>
+<div class="page cache" id="p-aide" data-titre="Aide"><div class="carte" id="c-aide">
+  <details><summary>J'ai oublié de poinçonner</summary><p>Va dans « Paie », puis « Ajouter un poinçon oublié ». Pour corriger une heure, touche la journée. La correction est approuvée avant la paie.</p></details>
+  <details><summary>Je ne peux pas venir à un quart</summary><p>Va dans « Horaire », touche ton quart, puis « Je ne peux pas venir ». Le quart reste à toi tant que la gérance n'a pas approuvé l'échange.</p></details>
+  <details><summary>« La position est refusée »</summary><p>Touche « Commencer mon quart » : les étapes pour ton téléphone s'affichent. Pas de position ? Poinçonne sur l'ordinateur de gérance (icône MRE).</p></details>
+  <details><summary>« … m du restaurant » alors que je suis sur place</summary><p>Active le Wi-Fi, même sans te connecter, attends quelques secondes près d'une fenêtre, puis réessaie.</p></details>
+  <details><summary>J'ai oublié mon code</summary><p>Choisis ton nom, puis « J'ai oublié mon code ». Quand il est remis à zéro, tu en choisis un nouveau.</p></details>
+  <details><summary>Mettre l'appli sur mon écran d'accueil</summary><p><b>iPhone (Safari) :</b> bouton Partager, puis « Sur l'écran d'accueil ». Si l'iPhone propose « Ouvrir comme app web », désactive-le : la position fonctionne mieux dans Safari.</p><p><b>Android (Chrome) :</b> les trois points en haut, puis « Ajouter à l'écran d'accueil ».</p></details></div>
+  <h2>Signaler un problème</h2><div class="carte"><textarea id="p-detail" rows="3" maxlength="900" placeholder="Qu'est-ce qui ne marche pas ?" aria-label="Le problème"></textarea><button class="btn" onclick="signaler()">Envoyer</button><div id="probleme-msg"></div></div></div>
+</section>
 </main>
+<nav id="nav" class="cache" aria-label="Navigation"></nav>
+<dialog id="feuille"><div id="f-corps"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-17-ab";
+const VERSION = "2026-12-26-a";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -410,18 +291,13 @@ async function api(corps) {
   let r;
   try {
     r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
-  } catch (e) { throw new Error("Pas de connexion Internet. Réessayez."); }
+  } catch (e) { throw new Error("Pas de connexion Internet. Réessaie."); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.erreur) throw new Error(d.erreur || "Erreur. Réessayez.");
+  if (!r.ok || d.erreur) throw new Error(d.erreur || "Erreur. Réessaie.");
   return d;
 }
-const $ = (id) => document.getElementById(id);
-function voir(v) {
-  for (const s of ["v-attente", "v-noms", "v-code", "v-accueil"]) $(s).classList.toggle("cache", s !== v);
-  $("b-changer").classList.toggle("cache", v === "v-noms" || v === "v-attente");
-  window.scrollTo(0, 0);
-}
-function message(id, texte, ok) { $(id).innerHTML = texte ? `<div class="msg ${ok ? "ok" : "err"}">${echapper(texte)}</div>` : ""; }
+
+
 function echapper(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 const heure = (iso) => new Date(iso).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
 const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -440,9 +316,9 @@ function choisir(e) {
   moi = e; code = null;
   $("code1").value = ""; $("code2").value = ""; message("code-msg", "");
   const nouveau = !e.a_un_code;
-  $("code-titre").textContent = nouveau ? `Bonjour ${e.prenom} ! Choisissez votre code` : `Bonjour ${e.prenom} ! Votre code`;
+  $("code-titre").textContent = nouveau ? `Bonjour ${e.prenom} ! Choisis ton code` : `Bonjour ${e.prenom} ! Ton code`;
   $("code-explic").textContent = nouveau
-    ? "4 à 6 chiffres, que vous seul connaissez. Il remplace votre code de 7punches."
+    ? "4 à 6 chiffres, que toi seul connais."
     : "";
   $("b-oubli").classList.toggle("cache", nouveau); message("code-msg", "");
   $("code2").classList.toggle("cache", !nouveau);
@@ -470,39 +346,8 @@ async function validerCode() {
 }
 
 // ---- 3. accueil ----
-async function accueil() {
-  voir("v-accueil");
-  $("bonjour").textContent = `Bonjour ${moi.prenom}`;
-  message("poincon-msg", "");
-  rafraichirEtat();
-  chargerMessages();
-  chargerAnnonces();
-  chargerEquipe();
-  chargerDispos();
-  chargerGerance();
-  chargerHoraireG();
-  chargerEchanges();
-  chargerPoincons();
-  chargerPaie();
-  const auj = new Date(ymd(new Date()) + "T12:00:00");
-  debutSemaine = new Date(auj); debutSemaine.setDate(auj.getDate() - auj.getDay());
-  chargerHoraire();
-}
-async function rafraichirEtat() {
-  try {
-    const { etat } = await api({ action: "etat", employe_id: moi.employe_id, code });
-    const b = $("b-poincon");
-    if (etat && etat.en_service) {
-      $("etat").innerHTML = `En service depuis <b>${heure(etat.depuis)}</b>${etat.role ? " — " + echapper(etat.role) : ""}.`;
-      b.textContent = "Sortir"; b.classList.add("sortir");
-    } else {
-      $("etat").innerHTML = etat && etat.quart_debut
-        ? `Prochain quart : <b>${new Date(etat.quart_debut).toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU })}, ${heure(etat.quart_debut)} à ${heure(etat.quart_fin)}</b>.`
-        : "Pas en service.";
-      b.textContent = "Entrer"; b.classList.remove("sortir");
-    }
-  } catch (e) { erreurCode(e); }
-}
+
+
 function erreurCode(e) {
   if (/Code incorrect|Aucun code/.test(e.message)) { garder("mre_code", null); choisir(moi); message("code-msg", e.message); }
   else message("poincon-msg", e.message);
@@ -513,112 +358,29 @@ function position() {
     navigator.geolocation.getCurrentPosition(
       (p) => ok(p.coords),
       (e) => { const err = new Error(e.code === 1
-        ? "Le téléphone a refusé de donner la position. Suivez les étapes ci-dessous."
+        ? "Le téléphone a refusé de donner la position. Suis les étapes ci-dessous."
         : "Position introuvable pour l'instant."); err.refus = e.code === 1; err.introuvable = e.code !== 1; non(err); },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   });
 }
-async function poinconner(dejaPrevenu) {
-  if (!POSTE && !dejaPrevenu && !lire("mre_pos_ok")) { avantPosition(); return; }
-  const b = $("b-poincon"); b.disabled = true; message("poincon-msg", ""); $("guide-position").innerHTML = "";
-  const texte = b.textContent; b.textContent = "Position…";
-  try {
-    let m;
-    if (POSTE) {
-      b.textContent = "Envoi…";
-      ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, jeton: jetonPoste }));
-    } else {
-      const c = await position();
-      garder("mre_pos_ok", true);
-      b.textContent = "Envoi…";
-      ({ message: m } = await api({ action: "poinconner", employe_id: moi.employe_id, code, lat: c.latitude, lng: c.longitude }));
-    }
-    message("poincon-msg", m, true); chargerPoincons(); chargerPaie();
-    // La veille peut poser une question sur ce poinçon : l'afficher tout de suite.
-    await chargerMessages();
-    const q = courrier && courrier.verifications.find((v) => v.jour === ymd(new Date()));
-    if (q) {
-      message("poincon-msg", m + " Une question sur ce poinçon vous attend dans « Mes messages ».", true);
-      setTimeout(() => $("m-questions").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-    }
-    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, q ? 90000 : 20000); }
-  } catch (e) {
-    b.textContent = texte;
-    if (e.refus) { message("poincon-msg", ""); guidePosition(); }
-    else if (e.introuvable) { message("poincon-msg", ""); guideIntrouvable(); }
-    else erreurCode(e);
-  }
-  finally { b.disabled = false; rafraichirEtat(); }
-}
+
 // ---- messages avec la gérance ----
 let courrier = null, filComplet = false, ouverte = null, minuterieMessages = null;
 const quand = (iso) => new Date(iso).toLocaleString("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
-async function chargerMessages(silence) {
-  clearTimeout(minuterieMessages);
-  if (!moi || !code) return;
-  const qui = moi.employe_id;
-  try {
-    const d = await api({ action: "messages", employe_id: qui, code });
-    if (!moi || moi.employe_id !== qui) return;
-    // Ne pas redessiner pendant qu'une réponse est en cours d'écriture.
-    if (!(silence && ouverte != null)) { courrier = d; afficherMessages(); }
-    if (d.non_lus > 0) setTimeout(() => { if (moi && moi.employe_id === qui) api({ action: "messages_lus", employe_id: qui, code }).catch(() => {}); }, 4000);
-  } catch (e) { if (!silence) $("m-fil").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
-  minuterieMessages = setTimeout(() => chargerMessages(true), 60000);
-}
-function afficherMessages() {
-  if (!courrier) return;
-  const n = courrier.non_lus + 0;
-  $("m-pastille").textContent = n; $("m-pastille").classList.toggle("cache", !n);
-  const enAttente = new Set(courrier.verifications.map((v) => v.id));
-  $("m-questions").innerHTML = courrier.verifications.map((v) => {
-    const o = ouverte === v.id;
-    if (v.genre === "periode") {
-      return `<div class="question"><div class="q-jour" style="text-transform:none">Ta paie — à confirmer</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
-        (o ? `<label for="q-texte" style="margin-top:10px">Qu'est-ce qui n'est pas exact ?</label><textarea id="q-texte" rows="3" maxlength="500" placeholder="Ex. : le 5 déc., je suis partie à 15 h, pas à 14 h."></textarea>
-             <div class="rang"><button class="btn" onclick="repondre(${v.id}, false)">Envoyer</button><button class="btn gris" onclick="ouverte = null; afficherMessages()">Annuler</button></div>`
-           : `<div class="rang" style="margin-top:10px"><button class="btn" onclick="repondre(${v.id}, true)">Oui, tout est exact</button><button class="btn gris" onclick="ouverte = ${v.id}; afficherMessages()">Non, il y a une erreur</button></div>`) +
-        `<div id="q-msg-${v.id}"></div></div>`;
-    }
-    const j = new Date(v.jour + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" });
-    return `<div class="question"><div class="q-jour">${echapper(j)}</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
-      (o ? `<div class="rang" style="margin-top:10px">
-             <div><label for="q-entree">Arrivée</label><input id="q-entree" type="time" value="${echapper(v.entree || "")}"></div>
-             <div><label for="q-sortie">Départ</label><input id="q-sortie" type="time" value="${echapper(v.sortie || "")}"></div></div>
-           <label for="q-texte">Précision (facultatif)</label><input id="q-texte" type="text" maxlength="300">
-           <div class="rang"><button class="btn" onclick="repondre(${v.id}, false)">Envoyer</button><button class="btn gris" onclick="ouverte = null; afficherMessages()">Annuler</button></div>`
-         : `<div class="rang" style="margin-top:10px"><button class="btn" onclick="repondre(${v.id}, true)">Oui, c'est exact</button><button class="btn gris" onclick="ouverte = ${v.id}; afficherMessages()">Non, corriger</button></div>`) +
-      `<div id="q-msg-${v.id}"></div></div>`;
-  }).join("");
-  const fil = courrier.messages.filter((m) => !(m.de !== "employe" && enAttente.has(m.v)));
-  const montres = filComplet ? fil : fil.slice(-5);
-  $("m-plus").classList.toggle("cache", filComplet || fil.length <= 5);
-  $("m-fil").innerHTML = montres.length
-    ? montres.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}${m.de !== "employe" && !m.lu ? " neuf" : ""}">${echapper(m.texte)}<small>${m.de === "employe" ? "Vous" : m.de === "agent" ? "Assistant (Claude)" : "Gérance"} · ${quand(m.le)}</small></div>`).join("")
-    : (courrier.verifications.length ? "" : `<p class="aide" style="margin:0 0 12px">Aucun message pour l'instant. Les messages de la gérance apparaissent ici.</p>`);
-}
+
+
 async function repondre(idQ, ok) {
   const corps = { action: "verification_repondre", employe_id: moi.employe_id, code, id: idQ, ok };
   if (!ok) {
     corps.entree = $("q-entree") ? $("q-entree").value : ""; corps.sortie = $("q-sortie") ? $("q-sortie").value : ""; corps.texte = $("q-texte").value.trim();
-    if (!corps.entree && !corps.sortie && !corps.texte) return message("q-msg-" + idQ, $("q-entree") ? "Indiquez la bonne heure ou écrivez une précision." : "Expliquez ce qui n'est pas exact.");
+    if (!corps.entree && !corps.sortie && !corps.texte) return message("q-msg-" + idQ, $("q-entree") ? "Indique la bonne heure ou écris une précision." : "Explique ce qui n'est pas exact.");
   }
   try {
     const { message: m } = await api(corps);
-    ouverte = null; await chargerMessages(); message("m-msg", m, true);
+    ouverte = null; await chargerMessages(); toast(m, true);
   } catch (e) { message("q-msg-" + idQ, e.message); }
 }
-async function envoyerMessage() {
-  const t = $("m-texte").value.trim();
-  if (!t) return message("m-msg", "Écrivez votre message.");
-  $("m-envoyer").disabled = true; $("m-envoyer").textContent = "Envoi… l'assistant répond";
-  try {
-    const { message: m } = await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t });
-    $("m-texte").value = ""; await chargerMessages(); message("m-msg", m, true);
-    setTimeout(() => message("m-msg", ""), 4000);
-  } catch (e) { message("m-msg", e.message); }
-  finally { $("m-envoyer").disabled = false; $("m-envoyer").textContent = "Envoyer"; }
-}
+
 // ---- Outil d'horaire de la gérance (17 déc. 2026) ----
 let semG = null, horaireG = null, formQuart = null;
 const dollarsC = (c) => (Number(c || 0) / 100).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
@@ -726,7 +488,7 @@ async function publierSemaine() {
 const JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
 const JOURS_LONGS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 let mesDispos = null;
-const hmTexte = (t) => t ? t.replace(/^0/, "").replace(":", " h ") : "";
+const hmTexte = (t) => t ? t.replace(/^0(?=\d)/, "").replace(/:00$/, "\u00a0h").replace(":", "\u00a0h\u00a0") : "";
 const dateCourte = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short" });
 function ongletDispo(o) {
   $("o-dispo").classList.toggle("actif", o === "dispo"); $("o-conge").classList.toggle("actif", o === "conge");
@@ -749,12 +511,12 @@ async function chargerDispos() {
     $("d-etat").innerHTML = etat;
     $("d-jours").innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => {
       const j = base.find((x) => x.jour === i) || { etat: "dispo" };
-      return `<div class="djour"><div class="ligne"><b>${JOURS[i]}</b><select id="dj-${i}" onchange="$('dp-${i}').classList.toggle('cache', this.value !== 'plage')">` +
+      return `<div class="djour"><div class="ligne"><b>${JOURS[i]}</b><select id="dj-${i}" onchange="$('dp-${i}').classList.toggle('cache', this.value !== 'plage'); $('dnb-${i}').classList.toggle('cache', this.value === 'dispo')">` +
         `<option value="dispo"${j.etat === "dispo" ? " selected" : ""}>Disponible toute la journée</option>` +
         `<option value="plage"${j.etat === "plage" ? " selected" : ""}>Disponible de… à…</option>` +
         `<option value="indispo"${j.etat === "indispo" ? " selected" : ""}>Pas disponible</option></select></div>` +
         `<div class="plage${j.etat === "plage" ? "" : " cache"}" id="dp-${i}"><input type="time" id="dd-${i}" value="${echapper(j.de || "07:00")}"><input type="time" id="da-${i}" value="${echapper(j.a || "14:00")}"></div>` +
-        `<div class="note"><input type="text" id="dn-${i}" maxlength="200" placeholder="Note (facultatif)" value="${echapper(j.note || "")}"></div></div>`;
+        `<div class="note${j.note || j.etat !== "dispo" ? "" : " cache"}" id="dnb-${i}"><input type="text" id="dn-${i}" maxlength="200" placeholder="Note (facultatif)" value="${echapper(j.note || "")}"></div></div>`;
     }).join("");
     const st = { en_attente: "En attente", approuve: "Approuvé", refuse: "Refusé" };
     const auj = ymd(new Date());
@@ -798,7 +560,7 @@ async function chargerGerance() {
   $("c-gerance").style.display = "";
   const ea = d.echanges_en_attente || [], eo = d.echanges_offerts || [];
   const n = d.dispos_en_attente.length + d.conges_en_attente.length + ea.length;
-  $("g-pastille").textContent = n; $("g-pastille").classList.toggle("cache", !n);
+  aApprouver = n; dessinerAccueil();
   const plage = (c) => `${dateCourte(c.debut)}${c.fin !== c.debut ? " au " + dateCourte(c.fin) : ""}${c.de ? ", " + hmTexte(c.de) + " à " + hmTexte(c.a) : ""}`;
   const boutons = (genre, idD) => `<input type="text" id="gn-${genre}-${idD}" maxlength="300" placeholder="Note à l'employé (facultatif)" style="margin-top:8px;font-size:14px">` +
     `<div><button class="mini" onclick="decider('${genre}',${idD},true)">Approuver</button><button class="mini gris" onclick="decider('${genre}',${idD},false)">Refuser</button></div>`;
@@ -843,74 +605,20 @@ let echanges = null, formEchange = null;
 async function chargerEchanges() {
   if (!moi || !code) return;
   try { echanges = await api({ action: "echanges", employe_id: moi.employe_id, code }); afficherEchanges(); }
-  catch (e) { $("x-jours").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+  catch (e) { if (!echanges) toast(e.message); }
 }
-function afficherEchanges() {
-  const d = echanges; if (!d) return;
-  const bloque = (c) => c && /chevauche|en congé/.test(c);
-  $("x-offerts").innerHTML = (d.offerts || []).length ? `<div class="jour">Quarts offerts</div>` + d.offerts.map((o) =>
-    `<div class="demande-g"><b>${echapper(o.qui)}</b> ${o.pour_moi ? "te l'offre" : "l'offre à l'équipe"}<br>${echapper(o.resume)}` +
-    (o.note ? `<br><i>${echapper(o.note)}</i>` : "") +
-    (o.conflits ? `<div class="conf">⚠️ Pour toi : ${echapper(o.conflits)}${bloque(o.conflits) ? " — tu ne peux pas le prendre." : ""}</div>` : "") +
-    (bloque(o.conflits) ? "" : `<div><button class="mini" onclick="prendreEchange(${o.id}, this)">Je le prends</button></div>`) + `</div>`).join("") : "";
-  $("x-prends").innerHTML = (d.je_prends || []).length ? `<div class="jour">En attente de la gérance</div>` + d.je_prends.map((o) =>
-    `<div class="quart" style="display:block"><b>${echapper(o.resume)}</b> <span class="r">— quart de ${echapper(o.qui)}</span><br>` +
-    `<a href="#" onclick="annulerEchange(${o.id}, this);return false">Je ne le prends plus</a></div>`).join("") : "";
-  const nb = (d.offerts || []).filter((o) => !bloque(o.conflits)).length;
-  $("x-pastille").textContent = nb; $("x-pastille").classList.toggle("cache", !nb);
-  const coll = d.collegues || [];
-  $("x-jours").innerHTML = (d.mes_jours || []).length ? d.mes_jours.map((j) => {
-    const x = j.echange;
-    let bas = "";
-    if (x && x.statut === "pris") bas = `<div class="conf" style="color:var(--vert)">${echapper(x.preneur)} veut le prendre : en attente de la gérance. Le quart reste à toi d'ici là.</div>` +
-      `<a href="#" onclick="annulerEchange(${x.id}, this);return false">Retirer mon offre</a>`;
-    else if (x) bas = `<div class="aide" style="margin:2px 0">Offert ${x.pour ? "à " + echapper(x.pour.replace(/\.$/, "")) : "à toute l'équipe"}${x.note ? " — « " + echapper(x.note) + " »" : ""}. Personne ne l'a encore pris.</div>` +
-      `<a href="#" onclick="annulerEchange(${x.id}, this);return false">Retirer mon offre</a>`;
-    else if (formEchange === j.jour) bas = `<div class="xform"><label for="x-pour" style="margin-top:0">À qui ?</label>` +
-      `<select id="x-pour"><option value="">Toute l'équipe</option>${coll.map((c) => `<option value="${c.id}">${echapper(c.qui)}</option>`).join("")}</select>` +
-      `<label for="x-note">Raison (facultatif)</label><input id="x-note" type="text" maxlength="300" placeholder="Ex. : rendez-vous chez le médecin">` +
-      `<div class="rang" style="margin-top:8px"><button class="btn" onclick="offrirEchange('${j.jour}', this)">Offrir ce quart</button><button class="btn gris" onclick="formEchange=null;afficherEchanges()">Annuler</button></div></div>`;
-    else bas = `<a href="#" onclick="formEchange='${j.jour}';afficherEchanges();return false">Offrir ce quart</a>`;
-    return `<div class="quart" style="display:block"><b>${echapper(j.resume)}</b><br>${bas}</div>`;
-  }).join("") : `<p class="aide" style="margin:0">Aucun quart publié dans les 3 prochaines semaines.</p>`;
-}
-async function offrirEchange(jourCle, btn) {
-  btn.disabled = true;
-  try {
-    const { message: m } = await api({ action: "echange_offrir", employe_id: moi.employe_id, code, jour: jourCle,
-      pour: $("x-pour").value ? Number($("x-pour").value) : null, note: $("x-note").value });
-    formEchange = null; message("x-msg", m, true); await chargerEchanges();
-  } catch (e) { message("x-msg", e.message); btn.disabled = false; }
-}
-async function prendreEchange(idE, btn) {
-  btn.disabled = true;
-  try { const { message: m } = await api({ action: "echange_prendre", employe_id: moi.employe_id, code, id: idE }); message("x-msg", m, true); await chargerEchanges(); }
-  catch (e) { message("x-msg", e.message); btn.disabled = false; }
-}
-async function annulerEchange(idE, lien) {
-  lien.style.pointerEvents = "none";
-  try { const { message: m } = await api({ action: "echange_annuler", employe_id: moi.employe_id, code, id: idE }); message("x-msg", m, true); await chargerEchanges(); }
-  catch (e) { message("x-msg", e.message); lien.style.pointerEvents = ""; }
-}
+
+
+
+
 // ---- annonces (17 déc. 2026 : confirmation de lecture, publication par la gérance) ----
 let annoncesData = null, minuterieEquipe = null;
-async function chargerAnnonces() {
-  if (!moi || !code) return;
-  try {
-    const d = await api({ action: "annonces2", employe_id: moi.employe_id, code });
-    annoncesData = d; afficherAnnonces();
-    // Une annonce ordinaire est lue dès qu'elle est affichée ; une « à lire absolument » demande un geste.
-    setTimeout(() => (d.annonces || []).filter((a) => !a.lu && !a.importante).forEach((a) =>
-      api({ action: "annonce_lue", employe_id: moi.employe_id, code, id: a.id }).then(() => { a.lu = true; afficherAnnonces(); }).catch(() => {})), 3000);
-  } catch (e) { $("c-annonces").classList.add("cache"); }
-}
+
 function afficherAnnonces() {
   const d = annoncesData; if (!d) return;
   const liste = d.annonces || [];
   $("a-publier").classList.toggle("cache", !d.gerant);
-  $("c-annonces").classList.toggle("cache", !d.gerant && !liste.length);
   const n = liste.filter((a) => !a.lu).length;
-  $("a-pastille").textContent = n; $("a-pastille").classList.toggle("cache", !n);
   const cibles = { tous: "toute l'équipe", aujourdhui: "ceux qui travaillent aujourd'hui", cuisine: "la cuisine", service: "le service" };
   $("annonces").innerHTML = liste.length ? liste.map((a) => {
     let h = `<div class="annonce${a.importante && !a.lu ? " importante" : ""}">` +
@@ -947,55 +655,13 @@ async function gererAnnonce(idA, geste) {
   catch (e) { message("a-msg", e.message); }
 }
 // ---- Équipe : discussions et annuaire (17 déc. 2026) ----
-function fermerConvSilencieux() { $("e-fil").classList.add("cache"); $("e-liste").classList.remove("cache"); $("e-aide").classList.remove("cache"); $("e-liste").innerHTML = ""; $("e-pastille").classList.add("cache"); }
+
 let convOuverte = null, annuaire = null;
-function ongletEquipe(o) {
-  $("o-disc").classList.toggle("actif", o === "disc"); $("o-annu").classList.toggle("actif", o === "annu");
-  $("e-disc").classList.toggle("cache", o !== "disc"); $("e-annu").classList.toggle("cache", o !== "annu");
-  if (o === "annu") chargerAnnuaire();
-}
-async function chargerEquipe(silence) {
-  clearTimeout(minuterieEquipe);
-  if (!moi || !code) return;
-  const qui = moi.employe_id;
-  try {
-    if (convOuverte) await lireConv(convOuverte, true);
-    const { conversations } = await api({ action: "conversations", employe_id: qui, code });
-    if (!moi || moi.employe_id !== qui) return;
-    const n = conversations.reduce((t, c) => t + Number(c.non_lus || 0), 0);
-    $("e-pastille").textContent = n; $("e-pastille").classList.toggle("cache", !n);
-    $("e-liste").innerHTML = conversations.map((c) =>
-      `<button class="conv" onclick="ouvrirConv(${c.id})"><span><b>${c.genre === "equipe" ? "👥 " : ""}${echapper(c.titre)}</b>` +
-      `<small>${c.dernier ? echapper(c.dernier) : (c.genre === "equipe" ? "Le fil de toute l'équipe" : "")}</small></span>` +
-      `${Number(c.non_lus) ? `<span class="pastille">${c.non_lus}</span>` : ""}</button>`).join("");
-  } catch (e) { if (!silence) message("e-msg", e.message); }
-  minuterieEquipe = setTimeout(() => chargerEquipe(true), convOuverte ? 15000 : 60000);
-}
-function ouvrirConv(idC, avec) {
-  ongletEquipe("disc");
-  $("e-liste").classList.add("cache"); $("e-aide").classList.add("cache"); $("e-fil").classList.remove("cache");
-  $("e-messages").innerHTML = "Chargement…"; $("e-titre").textContent = "";
-  lireConv(idC, false, avec).then(() => { chargerEquipe(true); $("c-equipe").scrollIntoView({ behavior: "smooth", block: "start" }); });
-}
-function fermerConv() {
-  convOuverte = null;
-  $("e-fil").classList.add("cache"); $("e-liste").classList.remove("cache"); $("e-aide").classList.remove("cache");
-  chargerEquipe(true);
-}
-async function lireConv(idC, silence, avec) {
-  try {
-    const d = await api({ action: "conv_lire", employe_id: moi.employe_id, code, conv: idC || undefined, avec: avec || undefined });
-    convOuverte = d.id;
-    $("e-titre").textContent = d.genre === "equipe" ? "👥 Équipe" : d.titre;
-    const enBas = $("e-messages").scrollHeight - $("e-messages").scrollTop < 50;
-    $("e-messages").innerHTML = d.messages.length ? d.messages.map((m) =>
-      `<div class="bulle ${m.moi ? "moi" : "eux"}">${!m.moi && d.genre === "equipe" ? `<span class="auteur">${echapper(m.de)}</span>` : ""}` +
-      `${m.retire ? "<i>(message retiré)</i>" : echapper(m.texte)}<small>${quand(m.le)}${m.moi && m.lu_par_autre ? " · Lu" : ""}` +
-      `${m.retirable ? ` · <a href="#" onclick="retirerMsg(${m.id});return false">retirer</a>` : ""}</small></div>`).join("")
-      : `<p class="aide" style="margin:0 0 10px">Aucun message. Écris le premier !</p>`;
-    if (!silence || enBas) $("e-texte").scrollIntoView({ block: "nearest" });
-  } catch (e) { message("e-msg", e.message); }
-}
+
+
+
+
+
 async function ecrireConv() {
   const t = $("e-texte").value.trim();
   if (!t || !convOuverte) return;
@@ -1008,128 +674,32 @@ async function retirerMsg(idM) {
   try { await api({ action: "conv_retirer", employe_id: moi.employe_id, code, message: idM }); await lireConv(convOuverte, true); }
   catch (e) { message("e-msg", e.message); }
 }
-async function chargerAnnuaire() {
-  try {
-    annuaire = await api({ action: "annuaire", employe_id: moi.employe_id, code });
-    $("e-partage").checked = annuaire.mon_partage === true;
-    const postes = { cuisine: "Cuisine", service: "Service" };
-    $("e-membres").innerHTML = annuaire.membres.map((m) => {
-      const soi = m.id === moi.employe_id;
-      const tel = m.tel ? m.tel.replace(/^\+1/, "") : null;
-      const telAffiche = tel ? tel.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3") : "";
-      return `<div class="membre"><div class="qui">${m.en_service ? '<span class="point" title="En service"></span>' : ""}<b>${echapper(m.nom)}</b>${soi ? " (toi)" : ""}` +
-        `<small>${[m.gerant ? "Gérance" : "", postes[m.poste] || "", m.en_service ? "en service" : "", telAffiche].filter(Boolean).map(echapper).join(" · ")}</small></div>` +
-        `<div class="gestes">${soi ? "" : `<button onclick="ouvrirConv(null, ${m.id})">Écrire</button>`}` +
-        `${m.tel ? `<a href="tel:${echapper(m.tel)}">Appeler</a><a href="sms:${echapper(m.tel)}">Texto</a>` : ""}</div></div>`;
-    }).join("");
-  } catch (e) { $("e-membres").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
-}
+
 async function partagerTel(oui) {
   try { const { message: m } = await api({ action: "partage_tel", employe_id: moi.employe_id, code, oui }); message("e-msg", m, true); setTimeout(() => message("e-msg", ""), 4000); }
   catch (e) { message("e-msg", e.message); $("e-partage").checked = !oui; }
 }
-function semaine(n) { debutSemaine.setDate(debutSemaine.getDate() + n); chargerHoraire(); }
-async function chargerHoraire() {
-  $("horaire").textContent = "Chargement…";
-  try {
-    const { quarts } = await api({ action: "horaire", employe_id: moi.employe_id, code, debut: ymd(debutSemaine), jours: 7 });
-    let html = "";
-    for (let i = 0; i < 7; i++) {
-      const j = new Date(debutSemaine); j.setDate(debutSemaine.getDate() + i);
-      const cle = ymd(j);
-      const duJour = (quarts || []).filter((q) => ymd(new Date(q.debut)) === cle);
-      html += `<div class="jour">${j.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" })}</div>`;
-      html += duJour.length ? duJour.map((q) =>
-        `<div class="quart ${q.employe_id === moi.employe_id ? "moi" : ""}"><span>${echapper(q.prenom)} <span class="r">${echapper(q.role || "")}</span></span><span>${heure(q.debut)}–${heure(q.fin)}</span></div>`).join("")
-        : `<div class="quart"><span class="r">Aucun quart</span></div>`;
-    }
-    $("horaire").innerHTML = html;
-  } catch (e) { $("horaire").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
-}
-async function demander() {
-  try {
-    const { message: m } = await api({ action: "demander", employe_id: moi.employe_id, code,
-      type: $("d-type").value, debut: $("d-debut").value || null, fin: $("d-fin").value || $("d-debut").value || null, detail: $("d-detail").value });
-    message("demande-msg", m, true); $("d-detail").value = "";
-  } catch (e) { message("demande-msg", e.message); }
-}
+
+
+
 async function signaler() {
   const t = $("p-detail").value.trim();
-  if (t.length < 1) return message("probleme-msg", "Écrivez ce qui ne marche pas.");
+  if (t.length < 1) return message("probleme-msg", "Écris ce qui ne marche pas.");
   try {
     await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: null, fin: null, detail: "[APPLI] " + t });
     message("probleme-msg", "Problème signalé. Merci !", true); $("p-detail").value = "";
   } catch (e) { message("probleme-msg", e.message); }
 }
 let mesPoincons = null;
-async function chargerPoincons() {
-  $("poincons").textContent = "Chargement…";
-  try { ({ poincons: mesPoincons } = await api({ action: "poincons", employe_id: moi.employe_id, code, jours: 62 })); afficherPoincons(); }
-  catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
-}
+
 // Poinçons de la période de paie choisie, divisés par semaine (dimanche au samedi), avec le total de chaque semaine.
-function afficherPoincons() {
-  const p = paie && paie.periodes && paie.periodes[iPeriode];
-  if (!mesPoincons || !p) return;
-  const plus = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  let html = `<div class="aide" style="margin:0 0 4px">Période de paie du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>`, totalPeriode = 0, argentPeriode = 0, manque = false;
-  const auj = ymd(new Date());
-  for (const debut of [plus(p.debut, 7), p.debut]) {
-    const fin = plus(debut, 6);
-    if (debut > auj) continue; // semaine pas encore commencée
-    const lignes = mesPoincons.filter((x) => x.jour >= debut && x.jour <= fin).sort((a, b) => a.entree < b.entree ? 1 : -1);
-    let total = 0, brutS = 0, tipS = 0, tipManque = false;
-    html += `<div class="jour" style="text-transform:none">${auj >= debut && auj <= fin ? "Semaine en cours" : "Semaine"} — du ${jourCourt(debut)} au ${jourCourt(fin)}</div>`;
-    html += lignes.length ? lignes.map((x) => {
-      if (x.heures != null) total += Number(x.heures);
-      const j = new Date(x.entree).toLocaleDateString("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
-      const temps = `${heure(x.entree)} – ${x.sortie ? heure(x.sortie) : "en cours"}${x.heures != null ? " · " + hmin(x.heures) : ""}`;
-      let droite = x.sortie ? "" : "en cours", gains = "";
-      if (x.heures != null && x.brut_cents != null && Number(x.heures) > 0) {
-        const h = Number(x.heures), brut = Number(x.brut_cents), tip = x.pourboires_cents == null ? null : Number(x.pourboires_cents);
-        brutS += brut; if (tip == null) tipManque = true; else tipS += tip;
-        droite = `<b style="font-size:17px">${argent(brut + (tip || 0))}</b>${tip == null ? `<br><span class="r" style="font-size:12px">+ pourboires à venir</span>` : ""}`;
-        gains = `<div class="gains">Salaire <b>${argent(brut)}</b> à ${argent(x.taux_cents)}/h` +
-          (tip == null ? ` · Pourboires <b>à venir</b>` : ` · Pourboires <b>${argent(tip)}</b><br>Avec les pourboires : <b>${argent((brut + tip) / h)} de l'heure</b>`) + `</div>`;
-      }
-      return `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">` +
-        `<span><b>${echapper(j)}</b> <span class="r">${echapper(x.role || "")}</span><br><span class="r">${temps}</span></span>` +
-        `<span style="text-align:right">${droite}</span></div>${gains}` +
-        (x.modifie ? `<div class="gains">Modifié par vous — à approuver avant la paie.</div>` : "") +
-        (x.maison_id && iPeriode === 0 ? `<button class="lien" style="font-size:14px;padding:4px 0 0" onclick="ouvrirCorrection(${Number(x.maison_id)})">Corriger ce poinçon</button>` : "") + `</div>`;
-    }).join("") : `<div class="quart"><span class="r">Aucun poinçon</span></div>`;
-    html += `<div class="quart" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Total de la semaine</b> <span class="r">${hmin(total)}</span></span><span><b>${total > 0 ? argent(brutS + tipS) : ""}</b></span></div>` +
-      (total > 0 ? `<div class="gains">Salaire <b>${argent(brutS)}</b> · Pourboires <b>${argent(tipS)}${tipManque ? " + à venir" : ""}</b>` +
-        (tipManque ? "" : ` · <b>${argent((brutS + tipS) / total)}/h</b> avec les pourboires`) + `</div>` : "") + `</div>`;
-    totalPeriode += total; argentPeriode += brutS + tipS; manque = manque || tipManque;
-  }
-  if (iPeriode === 0) html = `<button class="lien" onclick="ouvrirCorrection(null)">+ Ajouter un poinçon oublié</button>` + html;
-  html += `<div class="quart moi"><span>Total de la période <span class="r">${hmin(totalPeriode)}</span></span><span>${argent(argentPeriode)}${manque ? " + pourboires à venir" : ""}</span></div>`;
-  $("poincons").innerHTML = html;
-}
+
 // ---- L'employé corrige lui-même un poinçon de l'appli, ou ajoute un poinçon oublié (période de paie en cours) ----
 let idCorrection = null;
 const hm24 = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU });
-function ouvrirCorrection(id) {
-  idCorrection = id;
-  const x = id == null ? null : (mesPoincons || []).find((q) => Number(q.maison_id) === Number(id));
-  $("fc-titre").textContent = x ? "Corriger ce poinçon" : "Ajouter un poinçon oublié";
-  $("fc-jour").value = x ? x.jour : ymd(new Date());
-  $("fc-entree").value = x ? hm24(x.entree) : "";
-  $("fc-sortie").value = x && x.sortie ? hm24(x.sortie) : "";
-  $("fc-raison").value = ""; message("fc-msg", "");
-  $("f-corriger").classList.remove("cache"); $("f-corriger").scrollIntoView({ block: "center" });
-}
-function fermerCorrection() { $("f-corriger").classList.add("cache"); idCorrection = null; }
-async function enregistrerCorrection() {
-  if (!$("fc-jour").value || !$("fc-entree").value) return message("fc-msg", "Inscrivez le jour et l'heure d'arrivée.");
-  try {
-    const { message: m } = await api({ action: "corriger", employe_id: moi.employe_id, code, id: idCorrection,
-      jour: $("fc-jour").value, entree: $("fc-entree").value, sortie: $("fc-sortie").value || null, raison: $("fc-raison").value });
-    fermerCorrection(); message("poincon-msg", m, true);
-    rafraichirEtat(); chargerPoincons(); chargerPaie();
-  } catch (e) { message("fc-msg", e.message); }
-}
+
+
+
 async function changerCode() {
   const n1 = $("n-code1").value.trim(), n2 = $("n-code2").value.trim();
   if (!/^[0-9]{4,6}$/.test(n1)) return message("ncode-msg", "Le nouveau code doit avoir 4 à 6 chiffres.");
@@ -1145,34 +715,9 @@ let paie = null, iPeriode = 0;
 const argent = (c) => c == null ? "à venir" : (Number(c) / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
 const hmin = (h) => { const m = Math.round(Number(h) * 60); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
 const jourCourt = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
-async function chargerPaie() {
-  $("paie").textContent = "Chargement…";
-  try { ({ paie } = await api({ action: "paie", employe_id: moi.employe_id, code, periodes: 4 })); iPeriode = 0; afficherPaie(); }
-  catch (e) { $("paie").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
-}
-function periode(n) {
-  if (!paie || !paie.periodes) return;
-  iPeriode = Math.min(Math.max(iPeriode + n, 0), paie.periodes.length - 1); afficherPaie();
-}
-function afficherPaie() {
-  afficherPoincons();
-  const p = paie && paie.periodes && paie.periodes[iPeriode];
-  if (!p) { $("paie").innerHTML = `<div class="quart"><span class="r">Aucune donnée.</span></div>`; return; }
-  const sem = (paie.semaines || []).filter((s) => s.periode === p.debut).sort((a, b) => a.semaine < b.semaine ? -1 : 1);
-  const total = Number(p.brut_cents) + Number(p.pourboires_cents || 0);
-  const ligne = (a, b, fort) => `<div class="quart${fort ? " moi" : ""}"><span>${a}</span><span>${b}</span></div>`;
-  $("paie").innerHTML =
-    `<div class="jour" style="text-transform:none">Période du ${jourCourt(p.debut)} au ${jourCourt(p.fin)}${iPeriode === 0 ? " (en cours)" : ""}</div>` +
-    ligne("Heures", "<b>" + hmin(p.heures) + "</b>") +
-    ligne("Salaire brut", "<b>" + argent(p.brut_cents) + "</b>") +
-    ligne("Pourboires", "<b>" + (p.pourboires_cents == null ? "à venir" : argent(p.pourboires_cents) + (p.pourboires_complets ? "" : " + à venir")) + "</b>") +
-    ligne("Total gagné", argent(total) + (p.pourboires_complets ? "" : " + pourboires à venir"), true) +
-    sem.map((s) => {
-      const fin = new Date(s.semaine + "T12:00:00"); fin.setDate(fin.getDate() + 6);
-      return `<div class="jour" style="text-transform:none;font-weight:400;color:var(--gris)">Semaine du ${jourCourt(s.semaine)} au ${fin.toLocaleDateString("fr-CA", { day: "numeric", month: "short" })}</div>` +
-        ligne(hmin(s.heures) + ` <span class="r">· salaire ${argent(s.brut_cents)}</span>`, "pourboires " + argent(s.pourboires_cents));
-    }).join("");
-}
+
+
+
 // ---- Position : avertir avant la fenêtre du téléphone, puis guider selon le téléphone si elle est refusée ----
 // Une page web ne peut pas ouvrir les Réglages du téléphone : on montre le chemin le plus court, sans quitter la page.
 function plateforme() {
@@ -1190,95 +735,84 @@ function boite(titre, etapes, apres) {
     <ol style="margin:10px 0 12px 22px;padding:0;line-height:1.9">${etapes.map((e) => `<li>${e}</li>`).join("")}</ol>
     ${apres || ""}
     <button class="btn" onclick="poinconner(true)">Réessayer</button>
-    <p style="margin:12px 0 0;font-size:14px">Vous ne voulez pas partager votre position ? Poinçonnez sur l'ordinateur de gérance : icône <b>MRE</b> en bas de l'écran. Aucune position demandée.</p>
+    <p style="margin:12px 0 0;font-size:14px">Tu ne veux pas partager ta position ? Poinçonne sur l'ordinateur de gérance : icône <b>MRE</b> en bas de l'écran. Aucune position demandée.</p>
   </div>`;
 }
 function avantPosition() {
   const p = plateforme();
   $("guide-position").innerHTML = `<div class="msg" style="background:#e9f4ee;color:#1d3b2b;font-size:17px">
-    <b>Le téléphone va vous demander votre position.</b><br>
-    Touchez ${puce("Autoriser")}.<br>
-    <span style="font-size:14px">Elle sert seulement à vérifier que vous êtes au restaurant, au moment du poinçon.${p.ios ? " Sur iPhone, la question revient souvent : touchez Autoriser chaque fois." : ""}</span>
+    <b>Le téléphone va te demander ta position.</b><br>
+    Touche ${puce("Autoriser")}.<br>
+    <span style="font-size:14px">Elle sert seulement à vérifier que tu es au restaurant, au moment du poinçon.${p.ios ? " Sur iPhone, la question revient souvent : touche Autoriser chaque fois." : ""}</span>
     <button class="btn" style="margin-top:12px" onclick="poinconner(true)">Continuer</button>
   </div>`;
   $("guide-position").scrollIntoView({ block: "center" });
 }
 function guideIntrouvable() {
   $("guide-position").innerHTML = boite("Le téléphone ne trouve pas sa position", [
-    "Activez le " + puce("Wi-Fi") + ", même sans vous connecter : ça aide à trouver la position à l'intérieur.",
-    "Vérifiez que la " + puce("localisation") + " du téléphone est activée (dans le menu du haut de l'écran).",
-    "Approchez-vous d'une fenêtre, attendez 10 secondes, puis touchez Réessayer."
+    "Active le " + puce("Wi-Fi") + ", même sans te connecter : ça aide à trouver la position à l'intérieur.",
+    "Vérifie que la " + puce("localisation") + " du téléphone est activée (dans le menu du haut de l'écran).",
+    "Approche-toi d'une fenêtre, attends 10 secondes, puis touche Réessayer."
   ]);
 }
 async function copierLien() {
-  try { await navigator.clipboard.writeText(location.origin + location.pathname); message("lien-msg", "Lien copié. Collez-le dans Safari.", true); }
+  try { await navigator.clipboard.writeText(location.origin + location.pathname); message("lien-msg", "Lien copié. Colle-le dans Safari.", true); }
   catch (e) { message("lien-msg", "Lien : " + location.origin + location.pathname, true); }
 }
 function guidePosition() {
   const p = plateforme();
   let html;
   if (p.ios && p.appli) {
-    html = boite("Sur iPhone, ouvrez plutôt la page dans Safari", [
-      "Touchez " + puce("Copier le lien") + " ci-dessous.",
-      "Ouvrez " + puce("Safari") + ", collez le lien dans la barre d'adresse.",
-      "Touchez Entrer, puis " + puce("Autoriser") + " quand l'iPhone le demande."
+    html = boite("Sur iPhone, ouvre plutôt la page dans Safari", [
+      "Touche " + puce("Copier le lien") + " ci-dessous.",
+      "Ouvre " + puce("Safari") + ", colle le lien dans la barre d'adresse.",
+      "Touche Entrer, puis " + puce("Autoriser") + " quand l'iPhone le demande."
     ], `<button class="btn" style="background:#5a6b62;margin-bottom:8px" onclick="copierLien()">Copier le lien</button><div id="lien-msg"></div>
        <p style="font-size:13px;margin:0 0 10px">Les pages ajoutées à l'écran d'accueil de l'iPhone ont souvent de la difficulté avec la position. Dans Safari, ça fonctionne mieux.</p>`);
   } else if (p.ios) {
     html = boite("Pour autoriser la position sur iPhone", [
-      "Touchez le bouton " + puce("aA") + " ou l'icône de la page, <b>à gauche de l'adresse du site</b>.",
-      "Touchez " + puce("Réglages du site web") + ".",
-      "Touchez " + puce("Position") + ", puis " + puce("Autoriser") + ".",
-      "Revenez ici et touchez Réessayer."
+      "Touche le bouton " + puce("aA") + " ou l'icône de la page, <b>à gauche de l'adresse du site</b>.",
+      "Touche " + puce("Réglages du site web") + ".",
+      "Touche " + puce("Position") + ", puis " + puce("Autoriser") + ".",
+      "Reviens ici et touche Réessayer."
     ], `<details style="margin:0 0 10px"><summary style="font-size:14px">Toujours refusé ? (localisation coupée sur tout l'iPhone)</summary>
        <p style="font-size:14px;margin:8px 0">App ${puce("Réglages")} → ${puce("Confidentialité et sécurité")} → ${puce("Service de localisation")} : activé.
        Plus bas dans la même liste : ${puce("Sites web Safari")} → ${puce("Lorsque l'app est active")}.</p></details>`);
   } else if (p.android && p.appli) {
     html = boite("Pour autoriser la position sur Android", [
-      "Ouvrez la page dans " + puce("Chrome") + " plutôt que depuis l'icône : touchez les trois points en haut, puis « Ouvrir dans Chrome ».",
-      "Touchez l'icône " + puce("à gauche de l'adresse") + ", puis " + puce("Autorisations") + ".",
-      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ", puis touchez Réessayer."
+      "Ouvre la page dans " + puce("Chrome") + " plutôt que depuis l'icône : touche les trois points en haut, puis « Ouvrir dans Chrome ».",
+      "Touche l'icône " + puce("à gauche de l'adresse") + ", puis " + puce("Autorisations") + ".",
+      "Mets " + puce("Position") + " à " + puce("Autoriser") + ", puis touche Réessayer."
     ]);
   } else if (p.android) {
     html = boite("Pour autoriser la position sur Android", [
-      "Touchez l'icône " + puce("à gauche de l'adresse") + " du site, en haut de l'écran.",
-      "Touchez " + puce("Autorisations") + ".",
-      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ".",
-      "Touchez Réessayer."
+      "Touche l'icône " + puce("à gauche de l'adresse") + " du site, en haut de l'écran.",
+      "Touche " + puce("Autorisations") + ".",
+      "Mets " + puce("Position") + " à " + puce("Autoriser") + ".",
+      "Touche Réessayer."
     ], `<details style="margin:0 0 10px"><summary style="font-size:14px">Toujours refusé ? (localisation coupée sur tout le téléphone)</summary>
-       <p style="font-size:14px;margin:8px 0">Glissez le doigt du haut de l'écran vers le bas, et activez ${puce("Localisation")} (ou ${puce("Position")}).</p></details>`);
+       <p style="font-size:14px;margin:8px 0">Glisse le doigt du haut de l'écran vers le bas, et active ${puce("Localisation")} (ou ${puce("Position")}).</p></details>`);
   } else {
     html = boite("Pour autoriser la position", [
-      "Cliquez sur l'icône " + puce("à gauche de l'adresse") + " du site.",
-      "Mettez " + puce("Position") + " à " + puce("Autoriser") + ".",
-      "Cliquez sur Réessayer."
+      "Clique sur l'icône " + puce("à gauche de l'adresse") + " du site.",
+      "Mets " + puce("Position") + " à " + puce("Autoriser") + ".",
+      "Clique sur Réessayer."
     ]);
   }
   $("guide-position").innerHTML = html;
   $("guide-position").scrollIntoView({ block: "center" });
 }
-async function corriger() {
-  const j = $("c-date").value, e = $("c-entree").value, so = $("c-sortie").value, r = $("c-raison").value.trim();
-  if (!j) return message("correction-msg", "Choisissez le jour du quart.");
-  if (!e && !so) return message("correction-msg", "Inscrivez au moins une heure : arrivée ou départ.");
-  try {
-    await api({ action: "demander", employe_id: moi.employe_id, code, type: "autre", debut: j, fin: j,
-      detail: "[CORRECTION] Arrivée : " + (e || "inchangée") + " · Départ : " + (so || "inchangé") + (r ? " · Raison : " + r : "") });
-    message("correction-msg", "Demande de correction envoyée. Elle sera approuvée avant la paie.", true);
-    $("c-entree").value = ""; $("c-sortie").value = ""; $("c-raison").value = "";
-  } catch (err) { message("correction-msg", err.message); }
-}
+
 async function codeOublie() {
   try { const { message: m } = await api({ action: "code_oublie", employe_id: moi.employe_id }); message("code-msg", m, true); }
   catch (err) { message("code-msg", err.message); }
 }
-function changer() { clearTimeout(retour); clearTimeout(minuterieMessages); clearTimeout(minuterieEquipe); convOuverte = null; annoncesData = null; mesDispos = null; $("c-gerance").style.display = "none"; $("c-horaire-g").style.display = "none"; horaireG = null; semG = null; formQuart = null; echanges = null; formEchange = null; fermerConvSilencieux(); courrier = null; filComplet = false; ouverte = null; $("m-fil").innerHTML = ""; $("m-questions").innerHTML = ""; $("m-texte").value = ""; message("m-msg", ""); $("m-pastille").classList.add("cache"); garder("mre_moi", null); garder("mre_code", null); moi = null; code = null; chargerNoms(); }
+
 
 // ---- poste de poinçon (ordinateur du restaurant, approuvé par Alexandre) ----
 // Le poste garde un jeton tiré au hasard ; il remplace la position. Personne ne reste connecté sur un poste.
 async function demarrerPoste() {
-  document.querySelector("header h1").textContent = "Mont Royal Express — poste de poinçon";
-  $("aide-poincon").textContent = "Poste du restaurant : aucune position demandée. Plus bas : votre horaire et vos poinçons. Quand vous avez fini, cliquez sur « Terminer » en haut.";
+  
   $("b-changer").textContent = "Terminer";
   garder("mre_moi", null); garder("mre_code", null); moi = null; code = null;
   if (!jetonPoste) {
@@ -1307,6 +841,400 @@ function activite(ev) {
   inactif = setTimeout(() => { if (moi) changer(); activite(); }, 90000);
 }
 for (const ev of ["click", "keydown", "touchstart", "wheel", "scroll", "mousemove"]) document.addEventListener(ev, activite, true);
+
+// ==================== Présentation 2 (26 déc. 2026) : onglets, une chose à la fois ====================
+const $ = (id) => document.getElementById(id);
+const svg = (n, cl) => `<svg${cl ? ` class="${cl}"` : ""} aria-hidden="true"><use href="#i-${n}"/></svg>`;
+let etatData = null, gerant = false, aApprouver = 0, onglet = "accueil", pile = [], vueH = "mien", jourChoisi = null, quartsVus = new Map(), convNonLus = 0, convs = [], minuterieEtat = null;
+let toastMin = null;
+function toast(t, ok) { const e = $("toast"); e.textContent = t; e.className = "la" + (ok ? "" : " err"); clearTimeout(toastMin); toastMin = setTimeout(() => e.className = "", ok ? 4500 : 7000); }
+// Un message sans place prévue dans la page s'affiche en bas de l'écran.
+function message(id, texte, ok) {
+  const e = $(id);
+  if (!e) { if (texte) toast(texte, ok); return; }
+  e.innerHTML = texte ? `<div class="msg ${ok ? "ok" : "err"}" role="status">${echapper(texte)}</div>` : "";
+}
+const hc = (iso) => hmTexte(hm24(iso));
+const grandJour = (cle) => new Date(cle + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" });
+const decaler = (cle, n) => { const d = new Date(cle + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const auj = () => ymd(new Date());
+const dimanche = (cle) => decaler(cle, -new Date(cle + "T12:00:00").getDay());
+function jourRelatif(cle) { const a = auj(); return cle === a ? "Aujourd'hui" : cle === decaler(a, 1) ? "Demain" : grandJour(cle); }
+const secteur = (t) => /back|cuisine/i.test(t || "") ? "cuisine" : /front|service/i.test(t || "") ? "service" : "autre";
+const NOM_SECTEUR = { cuisine: "Cuisine", service: "Service", autre: "Autre" };
+const initiales = (n) => String(n || "?").replace(/[^\p{L}\s-]/gu, "").split(/\s+/).map((x) => x[0] || "").join("").slice(0, 2).toUpperCase();
+
+// ---- écrans ----
+function voir(v) {
+  for (const s of ["v-attente", "v-noms", "v-code", "v-accueil"]) $(s).classList.toggle("cache", s !== v);
+  const dedans = v === "v-accueil";
+  $("nav").classList.toggle("cache", !dedans); document.body.classList.toggle("sans-nav", !dedans);
+  $("b-changer").classList.toggle("cache", !(POSTE && (dedans || v === "v-code")));
+  if (!dedans) { $("titre").textContent = "Mont Royal Express"; $("b-retour").classList.add("cache"); if (feuilleOuverte()) $("feuille").close(); }
+  window.scrollTo(0, 0);
+}
+const TITRES = { accueil: "Mont Royal Express", horaire: "Horaire", messages: "Messages", paie: "Paie", gerance: "Gérance", plus: "Plus" };
+function dessinerNav() {
+  const n = { accueil: courrier ? courrier.verifications.length : 0, horaire: offresPourMoi().length, messages: convNonLus + (courrier ? Number(courrier.non_lus || 0) : 0), gerance: aApprouver, plus: 0, paie: 0 };
+  const t = gerant ? ["accueil", "horaire", "messages", "gerance", "plus"] : ["accueil", "horaire", "messages", "paie", "plus"];
+  $("nav").innerHTML = t.map((x) => `<button class="tab${onglet === x ? " actif" : ""}"${onglet === x ? ' aria-current="page"' : ""} onclick="aller('${x}')">${svg(x)}${x === "accueil" ? "Accueil" : TITRES[x]}${n[x] ? `<span class="pastille">${n[x]}</span>` : ""}</button>`).join("");
+  $("nav").classList.toggle("cache", $("v-accueil").classList.contains("cache") || ["p-conv", "p-gerance-fil"].includes(pile[pile.length - 1]));
+  try { const s = n.accueil + n.messages + n.gerance; if (navigator.setAppBadge) (s ? navigator.setAppBadge(s) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+}
+function montrer(idPage, titre, retour) {
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("cache", p.id !== idPage));
+  $("titre").textContent = titre; $("b-retour").classList.toggle("cache", !retour);
+  dessinerNav(); window.scrollTo(0, 0);
+}
+function aller(o) {
+  $("toast").className = "";
+  if (convOuverte) { convOuverte = null; }
+  onglet = o; pile = []; history.replaceState({ n: 0 }, "");
+  montrer("t-" + o, TITRES[o], false);
+  if (o === "plus") dessinerPlus();
+  if (o === "messages") chargerEquipe(true);
+  if (o === "paie") afficherPaie();
+}
+function ouvrir(p, titre) {
+  if (pile[pile.length - 1] !== p) { pile.push(p); history.pushState({ n: pile.length }, ""); }
+  montrer(p, titre || $(p).dataset.titre, true);
+  if (p === "p-annuaire") chargerAnnuaire();
+  if (p === "p-annonces") lireAnnonces();
+  if (p === "p-gerance-fil") { afficherMessages(); lireCourrier(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 60); }
+}
+// Le bouton « retour » du téléphone ferme la feuille ou la sous-page, sans quitter l'appli.
+addEventListener("popstate", () => {
+  if (feuilleOuverte()) { $("feuille").close(); return; }
+  if (!pile.length) return;
+  const p = pile.pop(); if (p === "p-conv") { convOuverte = null; chargerEquipe(true); }
+  const h = pile[pile.length - 1];
+  if (h) montrer(h, $(h).dataset.titre, true); else montrer("t-" + onglet, TITRES[onglet], false);
+});
+const feuilleOuverte = () => $("feuille").open;
+function feuille(html) { $("f-corps").innerHTML = html; if (!feuilleOuverte()) { $("feuille").showModal(); history.pushState({ f: 1 }, ""); } }
+function fermerFeuille() { if (feuilleOuverte()) history.back(); }
+$("feuille").addEventListener("click", (e) => { if (e.target === $("feuille")) fermerFeuille(); });
+$("feuille").addEventListener("cancel", (e) => { e.preventDefault(); fermerFeuille(); });
+function dessinerPlus() {
+  const r = (ic, titre, sous, geste) => `<button class="rangee" onclick="${geste}">${svg(ic)}<span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${svg("fl", "fl")}</button>`;
+  $("plus-liste").innerHTML = (gerant ? r("paie", "Ma paie", "", "aller('paie')") : "") + r("annonce", "Annonces", "", "ouvrir('p-annonces')") + r("equipe", "Équipe", "Écrire, appeler, voir qui est en service", "ouvrir('p-annuaire')") +
+    r("horaire", "Disponibilités et congés", "", "ouvrir('p-dispos')") + r("code", "Changer mon code", "", "ouvrir('p-code')") + r("aide", "Aide et problèmes", "", "ouvrir('p-aide')") +
+    r("sortie", "Ce n'est pas moi", `L'appli est ouverte au nom de ${echapper(moi.prenom)}`, "changer()") + `<p class="aide" style="text-align:center">Version ${VERSION}</p>`;
+}
+
+// ---- démarrage de l'employé : tout se charge en parallèle, l'horaire gardé s'affiche tout de suite ----
+async function accueil() {
+  gerant = false; aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null;
+  const g = !POSTE && lire("mre_horaire"); if (g && g.id === moi.employe_id) g.quarts.forEach((q) => quartsVus.set(q.quart_id, q));
+  debutSemaine = dimanche(auj()); jourChoisi = auj(); message("poincon-msg", ""); $("guide-position").innerHTML = "";
+  voir("v-accueil"); aller("accueil"); dessinerAccueil(); dessinerHoraire();
+  rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons();
+  await chargerAnnonces();
+  if (gerant) { chargerGerance(); chargerHoraireG(); }
+}
+async function rafraichirEtat() {
+  if (!moi || !code) return; const qui = moi.employe_id;
+  try { const { etat } = await api({ action: "etat", employe_id: qui, code }); if (moi && moi.employe_id === qui) { etatData = etat || {}; dessinerHeros(); } }
+  catch (e) { erreurCode(e); }
+}
+function dessinerHeros() {
+  const b = $("b-poincon"), e = etatData; clearInterval(minuterieEtat);
+  $("h-petit").textContent = `Bonjour ${moi.prenom}`;
+  if (!e) { $("h-grand").textContent = "…"; $("etat").textContent = ""; b.disabled = true; return; }
+  b.disabled = false;
+  if (e.en_service) {
+    const tic = () => { const m = Math.max(0, Math.floor((Date.now() - new Date(e.depuis)) / 60000)); $("h-grand").textContent = Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+    tic(); minuterieEtat = setInterval(tic, 15000);
+    $("h-petit").textContent = "En service"; const bl = monBloc(auj());
+    $("etat").textContent = `Depuis ${hc(e.depuis)}` + (bl ? `, jusqu'à ${hc(bl.fin)} prévu` : "");
+    b.textContent = "Terminer mon quart"; b.classList.add("sortir");
+  } else {
+    b.textContent = "Commencer mon quart"; b.classList.remove("sortir");
+    if (e.quart_debut) { const cle = ymd(new Date(e.quart_debut)), bl = monBloc(cle);
+      $("h-grand").innerHTML = `<span class="maj" style="display:inline-block">${echapper(jourRelatif(cle))}</span>`; $("etat").textContent = `${hc(bl ? bl.debut : e.quart_debut)} à ${hc(bl ? bl.fin : e.quart_fin)}`; }
+    else { $("h-grand").textContent = "Pas de quart prévu"; $("etat").textContent = ""; }
+  }
+}
+// Départ hâtif : une seule question, pour éviter les poinçons par erreur.
+function toucherPoincon() {
+  const bl = monBloc(auj());
+  if (etatData && etatData.en_service) {
+    const reste = bl ? (new Date(bl.fin) - Date.now()) / 60000 : 0, fait = (Date.now() - new Date(etatData.depuis)) / 60000;
+    if (reste > 30 || fait < 5) return feuille(`<h2>Terminer maintenant ?</h2><p class="aide">${reste > 30 ? `Ton quart finit à ${hc(bl.fin)}.` : "Tu viens de commencer."}</p><button class="btn rouge" onclick="fermerFeuille();setTimeout(poinconner,80)">Oui, je termine</button><button class="btn gris" onclick="fermerFeuille()">Non, je continue</button>`);
+  }
+  poinconner();
+}
+async function poinconner(dejaPrevenu) {
+  dejaPrevenu = dejaPrevenu === true;
+  if (!POSTE && !dejaPrevenu && !lire("mre_pos_ok")) { avantPosition(); return; }
+  const b = $("b-poincon"), texte = b.textContent; b.disabled = true; message("poincon-msg", ""); $("guide-position").innerHTML = "";
+  try {
+    const corps = { action: "poinconner", employe_id: moi.employe_id, code };
+    if (POSTE) corps.jeton = jetonPoste;
+    else { b.textContent = "Je vérifie que tu es sur place…"; const c = await position(); garder("mre_pos_ok", true); corps.lat = c.latitude; corps.lng = c.longitude; }
+    b.textContent = "Un instant…";
+    const { message: m } = await api(corps);
+    try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+    message("poincon-msg", m, true); chargerPoincons(); chargerPaie();
+    await Promise.all([chargerMessages(), rafraichirEtat()]);
+    const q = courrier && courrier.verifications.find((v) => v.jour === auj());
+    if (q) setTimeout(() => $("m-questions").scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    if (POSTE) { clearTimeout(retour); retour = setTimeout(changer, q ? 90000 : 20000); }
+  } catch (e) {
+    b.textContent = texte;
+    if (e.refus) guidePosition(); else if (e.introuvable) guideIntrouvable(); else erreurCode(e);
+  } finally { b.disabled = false; if (moi && code) rafraichirEtat(); }
+}
+
+// Changer de personne : rien de la précédente ne reste à l'écran (important sur le poste partagé).
+function changer() {
+  [retour, minuterieMessages, minuterieEquipe].forEach(clearTimeout); clearInterval(minuterieEtat); if (feuilleOuverte()) $("feuille").close();
+  convOuverte = null; annoncesData = null; mesDispos = null; horaireG = null; semG = null; formQuart = null; echanges = null; courrier = null; paie = null; mesPoincons = null; etatData = null; annuaire = null; convs = []; quartsVus = new Map(); gerant = false; aApprouver = 0; convNonLus = 0; pile = []; filComplet = false; ouverte = null;
+  for (const x of ["m-fil", "m-questions", "a-faire", "ac-equipe", "ac-quarts", "ac-annonces", "h-liste", "h-jour", "x-offerts", "x-prends", "e-liste", "e-messages", "e-membres", "paie", "poincons", "annonces", "g-demandes", "g-conges", "g-grille", "hg-jours", "hg-totaux", "k-liste", "d-jours", "plus-liste", "f-corps"]) $(x).innerHTML = "";
+  for (const x of ["m-texte", "e-texte", "code1", "code2", "p-detail"]) $(x).value = "";
+  for (const x of ["mre_moi", "mre_code", "mre_horaire"]) garder(x, null);
+  moi = null; code = null; chargerNoms();
+}
+// ---- horaire : quarts qui se suivent réunis en un seul bloc ----
+function blocs(qs) {
+  const out = [];
+  for (const q of [...qs].sort((a, b) => a.debut < b.debut ? -1 : 1)) {
+    const s = secteur(q.departement || q.role), p = [...out].reverse().find((x) => x.employe_id === q.employe_id);
+    if (p && new Date(q.debut) - new Date(p.fin) <= 1800000 && ymd(new Date(p.debut)) === ymd(new Date(q.debut))) { if (q.fin > p.fin) p.fin = q.fin; p.parts.push({ s, debut: q.debut, fin: q.fin }); if (!p.sect.includes(s)) p.sect.push(s); if (q.note) p.notes.push(q.note); }
+    else out.push({ employe_id: q.employe_id, prenom: q.prenom, debut: q.debut, fin: q.fin, sect: [s], parts: [{ s, debut: q.debut, fin: q.fin }], notes: q.note ? [q.note] : [] });
+  }
+  return out;
+}
+const duJour = (cle) => blocs([...quartsVus.values()].filter((q) => ymd(new Date(q.debut)) === cle));
+const monBloc = (cle) => { const m = duJour(cle).filter((b) => b.employe_id === moi.employe_id); return m.length ? { ...m[0], fin: m[m.length - 1].fin } : null; };
+const sect = (b) => b.sect.map((s) => NOM_SECTEUR[s]).join(" et ");
+const duree = (b) => (new Date(b.fin) - new Date(b.debut)) / 3600000;
+async function chargerHoraire(depuis) {
+  const d = depuis || dimanche(auj()), qui = moi.employe_id, n = depuis ? 7 : 35;
+  try {
+    const { quarts } = await api({ action: "horaire", employe_id: qui, code, debut: d, jours: n });
+    if (!moi || moi.employe_id !== qui) return; const fin = decaler(d, n);
+    for (const [k, q] of quartsVus) { const j = ymd(new Date(q.debut)); if (j >= d && j < fin) quartsVus.delete(k); }
+    (quarts || []).forEach((q) => quartsVus.set(q.quart_id, q));
+    if (!POSTE && !depuis) garder("mre_horaire", { id: qui, quarts });
+    dessinerHeros(); dessinerAccueil(); dessinerHoraire();
+  } catch (e) { if (!quartsVus.size) $("h-liste").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+function vueHoraire(v) { vueH = v; $("o-mien").classList.toggle("actif", v === "mien"); $("o-tous").classList.toggle("actif", v === "tous"); $("h-mien").classList.toggle("cache", v !== "mien"); $("h-tous").classList.toggle("cache", v !== "tous"); dessinerHoraire(); }
+function semaine(n) { debutSemaine = decaler(debutSemaine, n); const a = auj(); jourChoisi = a >= debutSemaine && a <= decaler(debutSemaine, 6) ? a : debutSemaine; dessinerHoraire(); chargerHoraire(debutSemaine); }
+const echangeDu = (cle) => { const j = echanges && (echanges.mes_jours || []).find((x) => x.jour === cle); return j ? j.echange : null; };
+function rangeeQuart(cle) {
+  const b = monBloc(cle), d = new Date(cle + "T12:00:00"), x = echangeDu(cle);
+  return `<button class="rangee" onclick="detailQuart('${cle}')"><span class="date${cle === auj() ? " auj" : ""}"><i>${d.toLocaleDateString("fr-CA", { weekday: "short" })}</i><b>${d.getDate()}</b><i>${d.toLocaleDateString("fr-CA", { month: "short" })}</i></span>` +
+    `<span class="txt"><b>${hc(b.debut)} à ${hc(b.fin)}</b><small>${sect(b)}${b.notes.length ? ", avec une note" : ""}</small>${x ? `<span class="etiq att">${x.statut === "pris" ? echapper(x.preneur) + " veut le prendre" : "Offert"}</span>` : ""}</span>${svg("fl", "fl")}</button>`;
+}
+const mesJoursAVenir = () => [...new Set([...quartsVus.values()].filter((q) => q.employe_id === moi.employe_id && new Date(q.fin) > new Date()).map((q) => ymd(new Date(q.debut))))].sort();
+function dessinerHoraire() {
+  if (!moi) return;
+  const js = mesJoursAVenir(); let sem = null, h = "";
+  for (const cle of js) { const s = dimanche(cle);
+    if (s !== sem) { sem = s; const t = js.filter((x) => dimanche(x) === s).reduce((a, x) => a + duree(monBloc(x)), 0), cette = dimanche(auj());
+      h += `<h2 style="display:flex;justify-content:space-between">${s === cette ? "Cette semaine" : s === decaler(cette, 7) ? "La semaine prochaine" : "Semaine du " + jourCourt(s)}<span class="r" style="font-size:16px">${hmin(t)}</span></h2>`; }
+    h += rangeeQuart(cle); }
+  $("h-liste").innerHTML = h || `<div class="carte">Aucun quart publié pour l'instant. Tu recevras un texto quand le prochain horaire sortira.</div>`;
+  $("h-sem").textContent = `${jourCourt(debutSemaine)} au ${jourCourt(decaler(debutSemaine, 6))}`;
+  $("h-jours7").innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => { const c = decaler(debutSemaine, i), d = new Date(c + "T12:00:00");
+    return `<button class="${c === jourChoisi ? "actif" : ""}${monBloc(c) ? " mien" : ""}" onclick="jourChoisi='${c}';dessinerHoraire()" aria-label="${grandJour(c)}${monBloc(c) ? ", tu travailles" : ""}">${JOURS[i].replace(".", "")}<b>${d.getDate()}</b></button>`; }).join("");
+  $("h-jour").innerHTML = `<h2 class="maj">${jourRelatif(jourChoisi)}</h2>` + equipeDuJour(jourChoisi);
+}
+function equipeDuJour(cle) {
+  const tous = duJour(cle); if (!tous.length) return `<div class="carte">Personne à l'horaire.</div>`;
+  const min = Math.min(...tous.map((b) => +new Date(b.debut))), max = Math.max(...tous.map((b) => +new Date(b.fin)));
+  return ["cuisine", "service", "autre"].map((s) => { const g = tous.flatMap((b) => b.parts.filter((p) => p.s === s).map((p) => ({ ...p, prenom: b.prenom, id: b.employe_id })));
+    // Même personne, parties collées du même secteur : une seule ligne.
+    const l = []; g.forEach((p) => { const a = l.find((x) => x.id === p.id && new Date(p.debut) - new Date(x.fin) <= 1800000); if (a) a.fin = p.fin; else l.push({ ...p }); });
+    return l.length ? `<div class="poste ${s}"><div class="aide" style="margin:6px 0 0;color:var(--${s === "autre" ? "gris" : s});font-weight:650">${NOM_SECTEUR[s]}</div>` + l.map((p) => `<div class="pers${p.id === moi.employe_id ? " moi" : ""}"><div><b>${echapper(p.prenom)}</b><span>${hc(p.debut)} à ${hc(p.fin)}</span></div><div class="barre"><i style="left:${100 * (new Date(p.debut) - min) / (max - min)}%;width:${100 * (new Date(p.fin) - new Date(p.debut)) / (max - min)}%"></i></div></div>`).join("") + `</div>` : ""; }).join("");
+}
+function detailQuart(cle) {
+  const b = monBloc(cle); if (!b) return; const x = echangeDu(cle), avec = duJour(cle).filter((o) => o.employe_id !== moi.employe_id && o.debut < b.fin && o.fin > b.debut), aVenir = new Date(b.debut) > new Date();
+  let bas = "";
+  if (x && x.statut === "pris") bas = `<div class="msg ok">${echapper(x.preneur)} veut le prendre. En attente de la gérance : d'ici là, le quart reste à toi.</div><button class="btn gris" onclick="annulerEchange(${x.id},this)">Retirer mon offre</button>`;
+  else if (x) bas = `<div class="msg ok">Offert ${x.pour ? "à " + echapper(x.pour) : "à toute l'équipe"}. Personne ne l'a encore pris.</div><button class="btn gris" onclick="annulerEchange(${x.id},this)">Retirer mon offre</button>`;
+  else if (aVenir) bas = `<button class="btn gris" onclick="feuilleOffre('${cle}')">Je ne peux pas venir</button>`;
+  feuille(`<h2 class="maj">${jourRelatif(cle)}</h2><p style="margin:0">${hc(b.debut)} à ${hc(b.fin)} <span class="r">(${hmin(duree(b))})</span></p>` +
+    (b.sect.length > 1 ? b.parts.map((p) => `<div class="aide" style="margin:4px 0">${NOM_SECTEUR[p.s]} : ${hc(p.debut)} à ${hc(p.fin)}</div>`).join("") : `<div class="aide" style="margin:4px 0">${sect(b)}</div>`) +
+    (b.notes.length ? `<div class="carte" style="background:var(--creux);margin:12px 0">${b.notes.map(echapper).join("<br>")}</div>` : "") +
+    `<p class="aide">${avec.length ? "Avec " + avec.map((o) => `${echapper(o.prenom)} (${sect(o).toLowerCase()})`).join(", ") : "Tu es seul à l'horaire à ces heures."}</p>${bas}<button class="btn gris" onclick="fermerFeuille()">Fermer</button>`);
+}
+// ---- échanges de quarts ----
+const bloque = (c) => c && /chevauche|en congé/.test(c);
+const offresPourMoi = () => echanges ? (echanges.offerts || []).filter((o) => !bloque(o.conflits)) : [];
+function feuilleOffre(cle) {
+  const b = monBloc(cle);
+  feuille(`<h2>Offrir ce quart</h2><p class="aide maj">${grandJour(cle)}, ${hc(b.debut)} à ${hc(b.fin)}</p><label for="x-pour">À qui ?</label><select id="x-pour"><option value="">Toute l'équipe</option>${((echanges || {}).collegues || []).map((c) => `<option value="${c.id}">${echapper(c.qui)}</option>`).join("")}</select>` +
+    `<label for="x-note">Raison (facultatif)</label><input id="x-note" type="text" maxlength="300" placeholder="Ex. : rendez-vous"><button class="btn" onclick="offrirEchange('${cle}',this)">Offrir ce quart</button><button class="btn gris" onclick="fermerFeuille()">Annuler</button><p class="aide">Le quart reste à toi tant que la gérance n'a pas approuvé.</p>`);
+}
+function carteOffre(o) {
+  return `<div class="carte"><div class="q-jour">${echapper(o.qui)} ${o.pour_moi ? "t'offre son quart" : "offre son quart"}</div><div class="maj">${echapper(o.resume)}</div>${o.note ? `<div>« ${echapper(o.note)} »</div>` : ""}` +
+    (o.conflits ? `<div style="margin-top:4px">Attention : ${echapper(o.conflits)}</div>` : "") + (bloque(o.conflits) ? "" : `<button class="btn" onclick="prendreEchange(${o.id},this)">Je le prends</button>`) + `</div>`;
+}
+function afficherEchanges() {
+  const d = echanges; if (!d) return;
+  $("x-offerts").innerHTML = (d.offerts || []).length ? `<h2>Quarts offerts</h2>` + d.offerts.map(carteOffre).join("") : "";
+  $("x-prends").innerHTML = (d.je_prends || []).map((o) => `<div class="carte"><b>Tu as demandé le quart de ${echapper(o.qui)}</b><div class="maj">${echapper(o.resume)}</div><span class="etiq att">En attente de la gérance</span><br><button class="lien" onclick="annulerEchange(${o.id},this)">Je ne le prends plus</button></div>`).join("");
+  dessinerHoraire(); dessinerAccueil();
+}
+async function gesteEchange(corps, btn) {
+  if (btn) btn.disabled = true;
+  try { const { message: m } = await api({ employe_id: moi.employe_id, code, ...corps }); if (feuilleOuverte()) fermerFeuille(); toast(m, true); await chargerEchanges(); }
+  catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+const offrirEchange = (jour, btn) => gesteEchange({ action: "echange_offrir", jour, pour: $("x-pour").value ? Number($("x-pour").value) : null, note: $("x-note").value }, btn);
+const prendreEchange = (id, btn) => gesteEchange({ action: "echange_prendre", id }, btn);
+const annulerEchange = (id, btn) => gesteEchange({ action: "echange_annuler", id }, btn);
+
+// ---- accueil : ce qui attend une réponse, puis la journée, puis la suite ----
+function dessinerAccueil() {
+  if (!moi) return; let h = "";
+  const an = annoncesData ? (annoncesData.annonces || []) : [];
+  const alerte = (titre, sous, geste) => `<button class="rangee afaire" onclick="${geste}"><span class="txt"><b>${titre}</b><small class="plie">${sous}</small></span>${svg("fl", "fl")}</button>`;
+  an.filter((a) => a.importante && !a.lu).forEach((a) => h += alerte("À lire : " + echapper(a.titre), "Annonce de la gérance", "ouvrir('p-annonces')"));
+  if (aApprouver) h += alerte(aApprouver > 1 ? `${aApprouver} demandes à approuver` : "Une demande à approuver", "L'équipe attend ta réponse", "aller('gerance');vueGerance('app')");
+  offresPourMoi().forEach((o) => h += carteOffre(o));
+  $("a-faire").innerHTML = h;
+  const a = auj(), eq = duJour(a);
+  $("ac-equipe").innerHTML = eq.length ? `<h2>À l'horaire aujourd'hui</h2>` + equipeDuJour(a) : "";
+  const js = mesJoursAVenir().filter((c) => c !== a).slice(0, 3);
+  $("ac-quarts").innerHTML = js.length ? `<h2>Mes prochains quarts</h2>${js.map(rangeeQuart).join("")}<button class="lien" onclick="aller('horaire')">Voir tout mon horaire</button>` : "";
+  const d = an.filter((x) => !(x.importante && !x.lu))[0];
+  $("ac-annonces").innerHTML = d ? `<h2>Dernière annonce</h2><button class="rangee" onclick="ouvrir('p-annonces')"><span class="txt"><b>${echapper(d.titre)}</b><small>${echapper(d.auteur || "")}, ${quand(d.le)}</small></span>${d.lu ? "" : '<span class="etiq att">Nouveau</span>'}${svg("fl", "fl")}</button>` : "";
+  dessinerNav();
+}
+
+// ---- messages : le fil de la gérance et les discussions, au même endroit ----
+function lireCourrier() {
+  if (!courrier || !courrier.non_lus) return; const qui = moi.employe_id;
+  api({ action: "messages_lus", employe_id: qui, code }).then(() => { if (courrier) { courrier.non_lus = 0; dessinerNav(); dessinerConvs(); } }).catch(() => {});
+}
+async function chargerMessages(silence) {
+  clearTimeout(minuterieMessages); if (!moi || !code) return; const qui = moi.employe_id;
+  try {
+    const d = await api({ action: "messages", employe_id: qui, code }); if (!moi || moi.employe_id !== qui) return;
+    if (!(silence && ouverte != null)) { courrier = d; afficherMessages(); }
+    if (pile[pile.length - 1] === "p-gerance-fil") lireCourrier();
+  } catch (e) { if (!silence) $("m-fil").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+  minuterieMessages = setTimeout(() => chargerMessages(true), 60000);
+}
+function afficherMessages() {
+  if (!courrier) return; const att = new Set(courrier.verifications.map((v) => v.id));
+  $("m-questions").innerHTML = courrier.verifications.map((v) => {
+    const o = ouverte === v.id, per = v.genre === "periode";
+    return `<div class="question"><div class="q-jour">${per ? "Ta paie, à confirmer" : echapper(grandJour(v.jour))}</div><div style="white-space:pre-wrap">${echapper(v.question)}</div>` +
+      (o ? (per ? `<label for="q-texte">Qu'est-ce qui n'est pas exact ?</label><textarea id="q-texte" rows="3" maxlength="500" placeholder="Ex. : le 5 déc., je suis partie à 15 h."></textarea>`
+          : `<div class="rang"><div><label for="q-entree">Arrivée</label><input id="q-entree" type="time" value="${echapper(v.entree || "")}"></div><div><label for="q-sortie">Départ</label><input id="q-sortie" type="time" value="${echapper(v.sortie || "")}"></div></div><label for="q-texte">Précision (facultatif)</label><input id="q-texte" type="text" maxlength="300">`) +
+          `<div class="rang"><button class="btn gris" onclick="ouverte=null;afficherMessages()">Annuler</button><button class="btn" onclick="repondre(${v.id},false)">Envoyer</button></div>`
+        : `<div class="rang"><button class="btn gris" onclick="ouverte=${v.id};afficherMessages()">Non, corriger</button><button class="btn" onclick="repondre(${v.id},true)">Oui, c'est exact</button></div>`) + `<div id="q-msg-${v.id}"></div></div>`;
+  }).join("");
+  const fil = courrier.messages.filter((m) => !(m.de !== "employe" && att.has(m.v))), vus = filComplet ? fil : fil.slice(-12);
+  $("m-plus").classList.toggle("cache", filComplet || fil.length <= 12);
+  $("m-fil").innerHTML = vus.length ? vus.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}">${m.de === "employe" ? "" : `<span class="auteur">${m.de === "agent" ? "Assistant (Claude)" : "Gérance"}</span>`}${echapper(m.texte)}<small>${quand(m.le)}</small></div>`).join("") : `<p class="aide">Pose ta question ici : un poinçon oublié, un congé, un problème.</p>`;
+  dessinerConvs(); dessinerNav();
+}
+async function envoyerMessage() {
+  const t = $("m-texte").value.trim(); if (!t) return; const b = $("m-envoyer"); b.disabled = true;
+  $("m-fil").insertAdjacentHTML("beforeend", `<div class="bulle moi">${echapper(t)}<small>Envoi, l'assistant répond…</small></div>`); $("m-texte").value = ""; window.scrollTo(0, document.body.scrollHeight);
+  try { await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t }); await chargerMessages(); }
+  catch (e) { $("m-texte").value = t; afficherMessages(); toast(e.message); } finally { b.disabled = false; window.scrollTo(0, document.body.scrollHeight); }
+}
+function dessinerConvs() {
+  const r = (av, titre, sous, n, geste) => `<button class="rangee" onclick="${geste}"><span class="avatar">${av}</span><span class="txt"><b>${titre}</b><small>${sous}</small></span>${n ? `<span class="pastille">${n}</span>` : svg("fl", "fl")}</button>`;
+  const d = courrier && courrier.messages[courrier.messages.length - 1];
+  $("e-liste").innerHTML = r("MRE", "Gérance et assistant", d ? echapper(d.texte) : "Une question ? L'assistant répond tout de suite", courrier ? Number(courrier.non_lus || 0) : 0, "ouvrir('p-gerance-fil')") +
+    convs.map((c) => r(c.genre === "equipe" ? svg("equipe").replace("<svg", '<svg style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9"') : echapper(initiales(c.titre)), c.genre === "equipe" ? "Toute l'équipe" : echapper(c.titre), c.dernier ? echapper(c.dernier) : "Aucun message", Number(c.non_lus || 0), `ouvrirConv(${c.id})`)).join("");
+}
+async function chargerEquipe(silence) {
+  clearTimeout(minuterieEquipe); if (!moi || !code) return; const qui = moi.employe_id;
+  try {
+    if (convOuverte) await lireConv(convOuverte, true);
+    const { conversations } = await api({ action: "conversations", employe_id: qui, code }); if (!moi || moi.employe_id !== qui) return;
+    convs = conversations; convNonLus = convs.reduce((t, c) => t + Number(c.non_lus || 0), 0); dessinerConvs(); dessinerNav();
+  } catch (e) { if (!silence) toast(e.message); }
+  minuterieEquipe = setTimeout(() => chargerEquipe(true), convOuverte ? 15000 : 60000);
+}
+function ouvrirConv(idC, avec) { $("e-messages").innerHTML = "Chargement…"; ouvrir("p-conv", "Discussion"); lireConv(idC, false, avec).then(() => chargerEquipe(true)); }
+async function lireConv(idC, silence, avec) {
+  try {
+    const d = await api({ action: "conv_lire", employe_id: moi.employe_id, code, conv: idC || undefined, avec: avec || undefined });
+    if (pile[pile.length - 1] !== "p-conv") return;
+    convOuverte = d.id; const t = d.genre === "equipe" ? "Toute l'équipe" : d.titre; $("p-conv").dataset.titre = t; $("titre").textContent = t;
+    const bas = innerHeight + scrollY > document.body.scrollHeight - 80;
+    $("e-messages").innerHTML = d.messages.length ? d.messages.map((m) => `<div class="bulle ${m.moi ? "moi" : "eux"}">${!m.moi && d.genre === "equipe" ? `<span class="auteur">${echapper(m.de)}</span>` : ""}${m.retire ? "<i>Message retiré</i>" : echapper(m.texte)}<small>${quand(m.le)}${m.moi && m.lu_par_autre ? ", lu" : ""}${m.retirable ? ` <a href="#" onclick="retirerMsg(${m.id});return false">Retirer</a>` : ""}</small></div>`).join("") : `<p class="aide">Aucun message. Écris le premier.</p>`;
+    if (!silence || bas) window.scrollTo(0, document.body.scrollHeight);
+  } catch (e) { toast(e.message); }
+}
+async function chargerAnnuaire() {
+  try {
+    annuaire = await api({ action: "annuaire", employe_id: moi.employe_id, code }); $("e-partage").checked = annuaire.mon_partage === true;
+    $("e-membres").innerHTML = annuaire.membres.map((m) => { const soi = m.id === moi.employe_id;
+      return `<div class="rangee"><span class="avatar${m.en_service ? " la" : ""}">${echapper(initiales(m.nom))}</span><span class="txt"><b>${echapper(m.nom)}${soi ? " (toi)" : ""}</b><small>${[m.en_service ? "En service" : "", m.gerant ? "Gérance" : "", NOM_SECTEUR[m.poste] || ""].filter(Boolean).join(", ")}</small></span>` +
+        (m.tel && !soi ? `<a class="mini gris" style="margin:0;text-decoration:none" href="tel:${echapper(m.tel)}">Appeler</a>` : "") + (soi ? "" : `<button class="mini" style="margin:0" onclick="ouvrirConv(null,${m.id})">Écrire</button>`) + `</div>`; }).join("");
+  } catch (e) { $("e-membres").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+// ---- annonces ----
+async function chargerAnnonces() {
+  if (!moi || !code) return;
+  try { annoncesData = await api({ action: "annonces2", employe_id: moi.employe_id, code }); gerant = annoncesData.gerant === true; afficherAnnonces(); dessinerAccueil(); } catch (e) {}
+}
+function lireAnnonces() {
+  setTimeout(() => { if (annoncesData) annoncesData.annonces.filter((a) => !a.lu && !a.importante).forEach((a) => api({ action: "annonce_lue", employe_id: moi.employe_id, code, id: a.id }).then(() => { a.lu = true; dessinerAccueil(); }).catch(() => {})); }, 1200);
+}
+// ---- gérance ----
+function vueGerance(v) { for (const x of ["app", "hor", "dis"]) { $("og-" + x).classList.toggle("actif", x === v); $("gv-" + x).classList.toggle("cache", x !== v); } window.scrollTo(0, 0); }
+
+// ---- paie : le total, puis une ligne par journée ; le détail s'ouvre au toucher ----
+function periode(n) { if (!paie || !paie.periodes) return; iPeriode = Math.min(Math.max(iPeriode + n, 0), paie.periodes.length - 1); afficherPaie(); }
+async function chargerPaie() { try { ({ paie } = await api({ action: "paie", employe_id: moi.employe_id, code, periodes: 4 })); iPeriode = 0; afficherPaie(); } catch (e) { $("paie").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; } }
+async function chargerPoincons() { try { ({ poincons: mesPoincons } = await api({ action: "poincons", employe_id: moi.employe_id, code, jours: 62 })); afficherPoincons(); } catch (e) { $("poincons").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; } }
+function afficherPaie() {
+  const p = paie && paie.periodes && paie.periodes[iPeriode]; if (!p) { if (paie) $("paie").innerHTML = `<div class="carte">Rien à afficher pour l'instant.</div>`; return; }
+  $("paie-titre").textContent = `${jourCourt(p.debut)} au ${jourCourt(p.fin)}`; $("b-per-av").disabled = iPeriode >= paie.periodes.length - 1; $("b-per-ap").disabled = iPeriode === 0;
+  $("b-per-av").style.opacity = $("b-per-av").disabled ? .3 : 1; $("b-per-ap").style.opacity = iPeriode ? 1 : .3;
+  $("paie").innerHTML = `<div class="carte total"><div class="aide" style="margin:0">${iPeriode ? "Total gagné" : "Gagné jusqu'ici"}</div><div class="grand">${argent(Number(p.brut_cents) + Number(p.pourboires_cents || 0))}</div>${p.pourboires_complets ? "" : `<div class="aide" style="margin:4px 0 0">Des pourboires restent à venir</div>`}` +
+    `<div class="trois"><div><small>Heures</small><b>${hmin(p.heures)}</b></div><div><small>Salaire</small><b>${argent(p.brut_cents)}</b></div><div><small>Pourboires</small><b>${p.pourboires_cents == null ? "à venir" : argent(p.pourboires_cents)}</b></div></div></div>`;
+  afficherPoincons();
+}
+function afficherPoincons() {
+  const p = paie && paie.periodes && paie.periodes[iPeriode]; if (!mesPoincons || !p) return; let h = "";
+  for (const s of [decaler(p.debut, 7), p.debut]) {
+    if (s > auj()) continue; const fin = decaler(s, 6), l = mesPoincons.map((x, i) => ({ ...x, i })).filter((x) => x.jour >= s && x.jour <= fin).sort((a, b) => a.entree < b.entree ? 1 : -1);
+    const t = l.reduce((a, x) => a + Number(x.heures || 0), 0), g = l.reduce((a, x) => a + Number(x.brut_cents || 0) + Number(x.pourboires_cents || 0), 0);
+    h += `<h2 style="display:flex;justify-content:space-between;gap:8px">${auj() <= fin ? "Cette semaine" : "Semaine du " + jourCourt(s)}<span class="r" style="font-size:16px">${hmin(t)}${g ? ", " + argent(g) : ""}</span></h2>` +
+      (l.length ? l.map((x) => { const d = new Date(x.jour + "T12:00:00");
+        return `<button class="rangee" onclick="detailPoincon(${x.i})"><span class="date"><i>${d.toLocaleDateString("fr-CA", { weekday: "short" })}</i><b>${d.getDate()}</b></span><span class="txt"><b>${hc(x.entree)} à ${x.sortie ? hc(x.sortie) : "…"}</b><small>${x.sortie ? hmin(x.heures) : "En cours"}${x.modifie ? ", modifié" : ""}</small></span><span class="fin">${x.sortie && x.brut_cents != null ? argent(Number(x.brut_cents) + Number(x.pourboires_cents || 0)) : ""}</span></button>`; }).join("") : `<div class="carte r">Aucun poinçon.</div>`);
+  }
+  $("poincons").innerHTML = h;
+}
+function detailPoincon(i) {
+  const x = mesPoincons[i], b = Number(x.brut_cents || 0), t = x.pourboires_cents, h = Number(x.heures || 0), l = (a, v) => `<div class="quart"><span>${a}</span><b>${v}</b></div>`;
+  feuille(`<h2 class="maj">${grandJour(x.jour)}</h2><p class="aide">${hc(x.entree)} à ${x.sortie ? hc(x.sortie) : "en cours"}${x.role ? ", " + echapper(x.role) : ""}</p>` +
+    (x.sortie ? l("Heures", hmin(h)) + (x.brut_cents != null ? l(`Salaire (${argent(x.taux_cents)} l'heure)`, argent(b)) + l("Pourboires", t == null ? "à venir" : argent(t)) + (t != null && h ? l("Avec les pourboires", argent((b + Number(t)) / h) + " l'heure") : "") : "") : "") +
+    (x.modifie ? `<p class="aide">Tu as modifié ce poinçon : il sera approuvé avant la paie.</p>` : "") + (x.maison_id && iPeriode === 0 ? `<button class="btn" onclick="ouvrirCorrection(${Number(x.maison_id)})">Corriger les heures</button>` : "") + `<button class="btn gris" onclick="fermerFeuille()">Fermer</button>`);
+}
+function ouvrirCorrection(id) {
+  idCorrection = id; const x = id == null ? null : (mesPoincons || []).find((q) => Number(q.maison_id) === Number(id));
+  feuille(`<h2>${x ? "Corriger les heures" : "Ajouter un poinçon oublié"}</h2><label for="fc-jour">Jour</label><input id="fc-jour" type="date" value="${x ? x.jour : auj()}"><div class="rang"><div><label for="fc-entree">Arrivée</label><input id="fc-entree" type="time" value="${x ? hm24(x.entree) : ""}"></div><div><label for="fc-sortie">Départ</label><input id="fc-sortie" type="time" value="${x && x.sortie ? hm24(x.sortie) : ""}"></div></div>` +
+    `<label for="fc-raison">Raison</label><input id="fc-raison" type="text" maxlength="300" placeholder="Ex. : oublié en partant"><div id="fc-msg"></div><button class="btn" onclick="enregistrerCorrection()">Enregistrer</button><button class="btn gris" onclick="fermerFeuille()">Annuler</button><p class="aide">La correction est approuvée avant la paie. Pour une période de paie terminée, écris à la gérance dans « Messages ».</p>`);
+}
+async function enregistrerCorrection() {
+  if (!$("fc-jour").value || !$("fc-entree").value) return message("fc-msg", "Inscris le jour et l'heure d'arrivée.");
+  try { const { message: m } = await api({ action: "corriger", employe_id: moi.employe_id, code, id: idCorrection, jour: $("fc-jour").value, entree: $("fc-entree").value, sortie: $("fc-sortie").value || null, raison: $("fc-raison").value });
+    fermerFeuille(); toast(m, true); rafraichirEtat(); chargerPoincons(); chargerPaie(); } catch (e) { message("fc-msg", e.message); }
+}
+// Au retour dans l'appli : données fraîches, et nouvelle version prise si rien n'est en train de s'écrire.
+let cachee = 0;
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) { cachee = Date.now(); return; }
+  if (!moi || !code || Date.now() - cachee < 60000) return;
+  rafraichirEtat(); chargerHoraire(); chargerMessages(true); chargerEchanges(); chargerEquipe(true);
+  if (!feuilleOuverte() && ![...document.querySelectorAll("textarea,input[type=text]")].some((x) => x.offsetParent && x.value)) {
+    try { const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim(); if (/^\d{4}-/.test(v) && v !== VERSION && sessionStorage.getItem("mre_maj") !== v) { sessionStorage.setItem("mre_maj", v); location.reload(); } } catch (e) {}
+  }
+});
 
 // ---- démarrage ----
 if (POSTE) demarrerPoste();
