@@ -76,6 +76,7 @@ input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12
 .question label{color:inherit}.question input,.question textarea{color:var(--encre)}
 .q-jour{font-weight:650}.q-jour::first-letter,.maj::first-letter{text-transform:uppercase}
 .etiq{display:inline-block;font-size:14px;border-radius:8px;padding:2px 8px;background:var(--creux);font-weight:500}
+.etiq.ok{background:var(--doux)}
 .etiq.att{background:var(--jaune);color:var(--jaune-encre)}
 /* segments, semaine */
 .onglets{display:flex;background:var(--creux);border-radius:13px;padding:3px;margin:4px 0 14px}
@@ -108,6 +109,10 @@ input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12
 body:has(.fil:not(.cache)) main{padding-bottom:0}
 .nom{display:flex;align-items:center;width:100%;min-height:60px;text-align:left;background:var(--carte);border:0;border-radius:16px;padding:14px 18px;margin-bottom:8px;font-size:19px;font-weight:600}
 /* paie */
+.rangee.haut{align-items:flex-start}.rangee.haut .date{padding-top:2px}
+.detail{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gris);margin-top:3px}.txt b+small+.detail{margin-top:10px;padding-top:9px;border-top:1px solid var(--ligne)}.detail.tot{color:var(--encre);font-weight:650}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:10px;padding:10px 0;border-top:1px solid var(--ligne);font-size:16px;font-variant-numeric:tabular-nums}.part:first-child{border:0}.part b{text-align:right}.part.moi span:first-child{font-weight:650}
+.rangee.pale b{font-weight:500;color:var(--gris)}
 .total{text-align:center;padding:22px 16px}.total .grand{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
 .trois{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ligne)}.trois small{display:block;color:var(--gris);font-size:14px}.trois b{font-variant-numeric:tabular-nums}
 /* feuille du bas */
@@ -204,10 +209,14 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <div class="page cache" id="t-messages"><div id="e-liste">Chargement…</div><button class="btn gris" onclick="ouvrir('p-annuaire')">Écrire à un collègue</button></div>
 <!-- PAIE -->
 <div class="page cache" id="t-paie">
+  <div class="onglets"><button id="op-paie" class="actif" onclick="vuePaie('paie')">Ma paie</button><button id="op-pourb" onclick="vuePaie('pourb')">Pourboires</button></div>
+  <div id="pv-paie">
   <div class="nav-sem"><button class="rond" id="b-per-av" onclick="periode(1)" aria-label="Période d'avant"><svg><use href="#i-retour"/></svg></button><span id="paie-titre"></span><button class="rond" id="b-per-ap" onclick="periode(-1)" aria-label="Période suivante"><svg><use href="#i-fl"/></svg></button></div>
   <div id="paie">Chargement…</div><div id="poincons"></div>
   <button class="btn gris" onclick="ouvrirCorrection(null)">Ajouter un poinçon oublié</button>
-  <p class="aide">Toi seul vois ces chiffres. Le salaire est une estimation avant les retenues : le montant officiel est celui de ton talon de paie. Les pourboires s'ajoutent quand la semaine est calculée.</p>
+  <p class="aide">Toi seul vois ton salaire. Le salaire est une estimation avant les retenues : le montant officiel est celui de ton talon de paie. Les pourboires s'ajoutent quand le pot du jour est calculé.</p>
+  </div>
+  <div id="pv-pourb" class="cache"><div class="nav-sem"><button class="rond" id="b-pb-av" onclick="semainePourb(1)" aria-label="Semaine d'avant"><svg><use href="#i-retour"/></svg></button><span id="pb-titre"></span><button class="rond" id="b-pb-ap" onclick="semainePourb(-1)" aria-label="Semaine suivante"><svg><use href="#i-fl"/></svg></button></div><div id="pourb">Chargement…</div></div>
 </div>
 <!-- GÉRANCE -->
 <div class="page cache" id="t-gerance">
@@ -264,7 +273,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-26-a";
+const VERSION = "2026-12-26-b";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -290,7 +299,7 @@ const POSTE = new URLSearchParams(location.search).has("poste") || !!jetonPoste;
 async function api(corps) {
   let r;
   try {
-    r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    r = await fetch(corps.action === "pourboires" ? API + "-pourboires" : API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
   } catch (e) { throw new Error("Pas de connexion Internet. Réessaie."); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || d.erreur) throw new Error(d.erreur || "Erreur. Réessaie.");
@@ -875,7 +884,7 @@ function voir(v) {
 }
 const TITRES = { accueil: "Mont Royal Express", horaire: "Horaire", messages: "Messages", paie: "Paie", gerance: "Gérance", plus: "Plus" };
 function dessinerNav() {
-  const n = { accueil: courrier ? courrier.verifications.length : 0, horaire: offresPourMoi().length, messages: convNonLus + (courrier ? Number(courrier.non_lus || 0) : 0), gerance: aApprouver, plus: 0, paie: 0 };
+  const n = { accueil: courrier ? courrier.verifications.length : 0, horaire: offresPourMoi().length, messages: convNonLus + (courrier ? Number(courrier.non_lus || 0) : 0), gerance: aApprouver, plus: gerant && pourboires && pourboiresNeufs() ? 1 : 0, paie: pourboires && pourboiresNeufs() ? 1 : 0 };
   const t = gerant ? ["accueil", "horaire", "messages", "gerance", "plus"] : ["accueil", "horaire", "messages", "paie", "plus"];
   $("nav").innerHTML = t.map((x) => `<button class="tab${onglet === x ? " actif" : ""}"${onglet === x ? ' aria-current="page"' : ""} onclick="aller('${x}')">${svg(x)}${x === "accueil" ? "Accueil" : TITRES[x]}${n[x] ? `<span class="pastille">${n[x]}</span>` : ""}</button>`).join("");
   $("nav").classList.toggle("cache", $("v-accueil").classList.contains("cache") || ["p-conv", "p-gerance-fil"].includes(pile[pile.length - 1]));
@@ -893,7 +902,7 @@ function aller(o) {
   montrer("t-" + o, TITRES[o], false);
   if (o === "plus") dessinerPlus();
   if (o === "messages") chargerEquipe(true);
-  if (o === "paie") afficherPaie();
+  if (o === "paie") { afficherPaie(); iPourb = 0; vuePaie("paie"); }
 }
 function ouvrir(p, titre) {
   if (pile[pile.length - 1] !== p) { pile.push(p); history.pushState({ n: pile.length }, ""); }
@@ -924,11 +933,11 @@ function dessinerPlus() {
 
 // ---- démarrage de l'employé : tout se charge en parallèle, l'horaire gardé s'affiche tout de suite ----
 async function accueil() {
-  gerant = false; aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null;
+  gerant = false; aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null; pourboires = null; iPourb = 0;
   const g = !POSTE && lire("mre_horaire"); if (g && g.id === moi.employe_id) g.quarts.forEach((q) => quartsVus.set(q.quart_id, q));
   debutSemaine = dimanche(auj()); jourChoisi = auj(); message("poincon-msg", ""); $("guide-position").innerHTML = "";
   voir("v-accueil"); aller("accueil"); dessinerAccueil(); dessinerHoraire();
-  rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons();
+  rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
   if (gerant) { chargerGerance(); chargerHoraireG(); }
 }
@@ -989,7 +998,7 @@ async function poinconner(dejaPrevenu) {
 // Changer de personne : rien de la précédente ne reste à l'écran (important sur le poste partagé).
 function changer() {
   [retour, minuterieMessages, minuterieEquipe].forEach(clearTimeout); clearInterval(minuterieEtat); if (feuilleOuverte()) $("feuille").close();
-  convOuverte = null; annoncesData = null; mesDispos = null; horaireG = null; semG = null; formQuart = null; echanges = null; courrier = null; paie = null; mesPoincons = null; etatData = null; annuaire = null; convs = []; quartsVus = new Map(); gerant = false; aApprouver = 0; convNonLus = 0; pile = []; filComplet = false; ouverte = null;
+  convOuverte = null; annoncesData = null; mesDispos = null; horaireG = null; semG = null; formQuart = null; echanges = null; courrier = null; paie = null; mesPoincons = null; pourboires = null; iPourb = 0; etatData = null; annuaire = null; convs = []; quartsVus = new Map(); gerant = false; aApprouver = 0; convNonLus = 0; pile = []; filComplet = false; ouverte = null;
   for (const x of ["m-fil", "m-questions", "a-faire", "ac-equipe", "ac-quarts", "ac-annonces", "h-liste", "h-jour", "x-offerts", "x-prends", "e-liste", "e-messages", "e-membres", "paie", "poincons", "annonces", "g-demandes", "g-conges", "g-grille", "hg-jours", "hg-totaux", "k-liste", "d-jours", "plus-liste", "f-corps"]) $(x).innerHTML = "";
   for (const x of ["m-texte", "e-texte", "code1", "code2", "p-detail"]) $(x).value = "";
   for (const x of ["mre_moi", "mre_code", "mre_horaire"]) garder(x, null);
@@ -1095,6 +1104,7 @@ function dessinerAccueil() {
   const alerte = (titre, sous, geste) => `<button class="rangee afaire" onclick="${geste}"><span class="txt"><b>${titre}</b><small class="plie">${sous}</small></span>${svg("fl", "fl")}</button>`;
   an.filter((a) => a.importante && !a.lu).forEach((a) => h += alerte("À lire : " + echapper(a.titre), "Annonce de la gérance", "ouvrir('p-annonces')"));
   if (aApprouver) h += alerte(aApprouver > 1 ? `${aApprouver} demandes à approuver` : "Une demande à approuver", "L'équipe attend ta réponse", "aller('gerance');vueGerance('app')");
+  const pn = pourboiresNeufs(); if (pn) h += `<button class="rangee" onclick="aller('paie');vuePaie('pourb')"><span class="txt"><b>Tes pourboires sont versés : ${argent(pn.ma_part_cents)}</b><small class="plie">Semaine du ${jourCourt(pn.debut)} au ${jourCourt(pn.fin)}</small></span>${svg("fl", "fl")}</button>`;
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
   const a = auj(), eq = duJour(a);
@@ -1195,25 +1205,68 @@ function afficherPaie() {
   $("paie-titre").textContent = `${jourCourt(p.debut)} au ${jourCourt(p.fin)}`; $("b-per-av").disabled = iPeriode >= paie.periodes.length - 1; $("b-per-ap").disabled = iPeriode === 0;
   $("b-per-av").style.opacity = $("b-per-av").disabled ? .3 : 1; $("b-per-ap").style.opacity = iPeriode ? 1 : .3;
   $("paie").innerHTML = `<div class="carte total"><div class="aide" style="margin:0">${iPeriode ? "Total gagné" : "Gagné jusqu'ici"}</div><div class="grand">${argent(Number(p.brut_cents) + Number(p.pourboires_cents || 0))}</div>${p.pourboires_complets ? "" : `<div class="aide" style="margin:4px 0 0">Des pourboires restent à venir</div>`}` +
-    `<div class="trois"><div><small>Heures</small><b>${hmin(p.heures)}</b></div><div><small>Salaire</small><b>${argent(p.brut_cents)}</b></div><div><small>Pourboires</small><b>${p.pourboires_cents == null ? "à venir" : argent(p.pourboires_cents)}</b></div></div></div>`;
+    `<div class="trois"><div><small>Heures</small><b>${hmin(p.heures)}</b></div><div><small>Salaire</small><b>${argent(p.brut_cents)}</b></div><div><small>Pourboires</small><b>${p.pourboires_cents == null || (!p.pourboires_complets && !Number(p.pourboires_cents)) ? "à venir" : argent(p.pourboires_cents)}</b></div></div></div>`;
   afficherPoincons();
+}
+// Une rangée par journée : salaire et pourboires séparés, même quand il y a deux poinçons.
+function joursDePaie(debut, fin) {
+  const m = new Map(); (mesPoincons || []).forEach((x, i) => { if (x.jour >= debut && x.jour <= fin) (m.get(x.jour) || m.set(x.jour, []).get(x.jour)).push({ ...x, i }); });
+  return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([jour, l]) => { l.sort((a, b) => a.entree < b.entree ? -1 : 1); const finis = l.filter((x) => x.sortie), t = finis.filter((x) => x.pourboires_cents != null);
+    return { jour, l, finis, heures: finis.reduce((a, x) => a + Number(x.heures || 0), 0), brut: finis.reduce((a, x) => a + Number(x.brut_cents || 0), 0), chiffre: finis.some((x) => x.brut_cents != null), pourb: finis.length && t.length === finis.length ? t.reduce((a, x) => a + Number(x.pourboires_cents), 0) : null }; });
 }
 function afficherPoincons() {
   const p = paie && paie.periodes && paie.periodes[iPeriode]; if (!mesPoincons || !p) return; let h = "";
   for (const s of [decaler(p.debut, 7), p.debut]) {
-    if (s > auj()) continue; const fin = decaler(s, 6), l = mesPoincons.map((x, i) => ({ ...x, i })).filter((x) => x.jour >= s && x.jour <= fin).sort((a, b) => a.entree < b.entree ? 1 : -1);
-    const t = l.reduce((a, x) => a + Number(x.heures || 0), 0), g = l.reduce((a, x) => a + Number(x.brut_cents || 0) + Number(x.pourboires_cents || 0), 0);
+    if (s > auj()) continue; const fin = decaler(s, 6), l = joursDePaie(s, fin), t = l.reduce((a, x) => a + x.heures, 0), g = l.reduce((a, x) => a + x.brut + (x.pourb || 0), 0);
     h += `<h2 style="display:flex;justify-content:space-between;gap:8px">${auj() <= fin ? "Cette semaine" : "Semaine du " + jourCourt(s)}<span class="r" style="font-size:16px">${hmin(t)}${g ? ", " + argent(g) : ""}</span></h2>` +
-      (l.length ? l.map((x) => { const d = new Date(x.jour + "T12:00:00");
-        return `<button class="rangee" onclick="detailPoincon(${x.i})"><span class="date"><i>${d.toLocaleDateString("fr-CA", { weekday: "short" })}</i><b>${d.getDate()}</b></span><span class="txt"><b>${hc(x.entree)} à ${x.sortie ? hc(x.sortie) : "…"}</b><small>${x.sortie ? hmin(x.heures) : "En cours"}${x.modifie ? ", modifié" : ""}</small></span><span class="fin">${x.sortie && x.brut_cents != null ? argent(Number(x.brut_cents) + Number(x.pourboires_cents || 0)) : ""}</span></button>`; }).join("") : `<div class="carte r">Aucun poinçon.</div>`);
+      (l.length ? l.map((x) => { const d = new Date(x.jour + "T12:00:00"), enc = x.l.some((q) => !q.sortie);
+        return `<button class="rangee haut" onclick="detailJour('${x.jour}')"><span class="date"><i>${d.toLocaleDateString("fr-CA", { weekday: "short" })}</i><b>${d.getDate()}</b></span><span class="txt"><b>${x.l.map((q) => `${hc(q.entree)} à ${q.sortie ? hc(q.sortie) : "…"}`).join("<br>")}</b><small>${enc ? "En cours" : hmin(x.heures)}${x.l.some((q) => q.modifie) ? ", modifié" : ""}</small>` +
+          (x.chiffre ? `<span class="detail"><span>Salaire</span><span>${argent(x.brut)}</span></span><span class="detail"><span>Pourboires</span><span>${x.pourb == null ? "à venir" : argent(x.pourb)}</span></span><span class="detail tot"><span>Total du jour</span><span>${argent(x.brut + (x.pourb || 0))}</span></span>` : "") + `</span></button>`; }).join("") : `<div class="carte r">Aucun poinçon.</div>`);
   }
   $("poincons").innerHTML = h;
 }
-function detailPoincon(i) {
-  const x = mesPoincons[i], b = Number(x.brut_cents || 0), t = x.pourboires_cents, h = Number(x.heures || 0), l = (a, v) => `<div class="quart"><span>${a}</span><b>${v}</b></div>`;
-  feuille(`<h2 class="maj">${grandJour(x.jour)}</h2><p class="aide">${hc(x.entree)} à ${x.sortie ? hc(x.sortie) : "en cours"}${x.role ? ", " + echapper(x.role) : ""}</p>` +
-    (x.sortie ? l("Heures", hmin(h)) + (x.brut_cents != null ? l(`Salaire (${argent(x.taux_cents)} l'heure)`, argent(b)) + l("Pourboires", t == null ? "à venir" : argent(t)) + (t != null && h ? l("Avec les pourboires", argent((b + Number(t)) / h) + " l'heure") : "") : "") : "") +
-    (x.modifie ? `<p class="aide">Tu as modifié ce poinçon : il sera approuvé avant la paie.</p>` : "") + (x.maison_id && iPeriode === 0 ? `<button class="btn" onclick="ouvrirCorrection(${Number(x.maison_id)})">Corriger les heures</button>` : "") + `<button class="btn gris" onclick="fermerFeuille()">Fermer</button>`);
+const ligne = (a, v) => `<div class="quart"><span>${a}</span><b>${v}</b></div>`;
+function potDuJour(jour) { for (const s of pourboires || []) for (const j of s.jours || []) if (j.jour === jour) return j; return null; }
+function detailJour(jour) {
+  const x = joursDePaie(jour, jour)[0]; if (!x) return; const pot = potDuJour(jour), pl = x.l.length > 1;
+  feuille(`<h2 class="maj">${grandJour(jour)}</h2>` + x.l.map((q) => `<p class="aide">${hc(q.entree)} à ${q.sortie ? hc(q.sortie) : "en cours"}${q.role ? ", " + echapper(q.role) : ""}${q.modifie ? ". Tu as modifié ce poinçon : il sera approuvé avant la paie." : ""}</p>`).join("") +
+    (x.finis.length ? ligne("Heures", hmin(x.heures)) + (x.chiffre ? [...new Set(x.finis.map((q) => q.taux_cents))].map((t) => { const q = x.finis.filter((y) => y.taux_cents === t); return ligne(`Salaire (${argent(t)} l'heure)`, argent(q.reduce((a, y) => a + Number(y.brut_cents || 0), 0))); }).join("") + ligne("Pourboires", x.pourb == null ? "à venir" : argent(x.pourb)) + ligne("Total du jour", argent(x.brut + (x.pourb || 0))) +
+      (x.pourb != null && x.heures ? `<p class="aide">Avec les pourboires, ça fait ${argent((x.brut + x.pourb) / x.heures)} l'heure.</p>` : "") : "") : "") +
+    (pot ? `<button class="btn gris" onclick="detailPot('${jour}')">Voir le partage de ce jour</button>` : "") +
+    (iPeriode === 0 ? x.l.filter((q) => q.maison_id).map((q) => `<button class="btn" onclick="ouvrirCorrection(${Number(q.maison_id)})">Corriger les heures${pl ? " (" + hc(q.entree) + ")" : ""}</button>`).join("") : "") + `<button class="btn gris" onclick="fermerFeuille()">Fermer</button>`);
+}
+
+// ---- pourboires : à part des annonces, semaine par semaine et jour par jour ----
+let pourboires = null, iPourb = 0, voletPaie = "paie";
+async function chargerPourboires() {
+  const qui = moi.employe_id; const g = lire("mre_pourb"); if (g && g.qui === qui && !pourboires) { pourboires = g.l; afficherPourboires(); dessinerAccueil(); }
+  try { const d = await api({ action: "pourboires", employe_id: qui, code }); if (!moi || moi.employe_id !== qui) return; pourboires = d.pourboires || []; if (!POSTE) garder("mre_pourb", { qui, l: pourboires }); afficherPourboires(); dessinerAccueil(); }
+  catch (e) { if (!pourboires) $("pourb").innerHTML = `<div class="msg err">${echapper(e.message)}</div>`; }
+}
+function vuePaie(v) {
+  voletPaie = v; $("op-paie").classList.toggle("actif", v === "paie"); $("op-pourb").classList.toggle("actif", v === "pourb"); $("pv-paie").classList.toggle("cache", v !== "paie"); $("pv-pourb").classList.toggle("cache", v !== "pourb");
+  if (v === "pourb") { afficherPourboires(); const s = pourboiresNeufs(); if (s) { garder("mre_pourb_vu_" + moi.employe_id, s.debut); dessinerAccueil(); } }
+}
+function pourboiresNeufs() {
+  const s = pourboires && pourboires[0]; if (!s || !Number(s.ma_part_cents) || decaler(s.verse_le, 10) < auj()) return null;
+  const vu = lire("mre_pourb_vu_" + moi.employe_id); return vu && vu >= s.debut ? null : s;
+}
+function semainePourb(n) { if (!pourboires || !pourboires.length) return; iPourb = Math.min(Math.max(iPourb + n, 0), pourboires.length - 1); afficherPourboires(); }
+const nomPart = (q) => `${echapper(q.qui)}${q.moi ? ' <span class="r" style="font-weight:500">(toi)</span>' : ""}`;
+const parts = (l) => l.map((q) => `<div class="part${q.moi ? " moi" : ""}"><span>${nomPart(q)}</span><span class="r">${hmin(q.heures)}</span><b>${argent(q.cents)}</b></div>`).join("");
+function afficherPourboires() {
+  if (!pourboires) return; const s = pourboires[iPourb]; if (!s) { $("pourb").innerHTML = `<div class="carte">Aucun pourboire versé pour l'instant.</div>`; return; }
+  $("pb-titre").textContent = `${jourCourt(s.debut)} au ${jourCourt(s.fin)}`; const av = iPourb >= pourboires.length - 1; $("b-pb-av").disabled = av; $("b-pb-ap").disabled = !iPourb; $("b-pb-av").style.opacity = av ? .3 : 1; $("b-pb-ap").style.opacity = iPourb ? 1 : .3;
+  const verse = Number(s.mon_verse_cents), part = Number(s.ma_part_cents);
+  $("pourb").innerHTML = (iPourb ? "" : `<p class="aide" style="margin:0 0 10px">Une semaine apparaît ici quand ses pourboires sont versés.</p>`) +
+    `<div class="carte total"><div class="aide" style="margin:0">Mes pourboires</div><div class="grand">${argent(part)}</div>${part ? `<div style="margin-top:8px"><span class="etiq ${verse >= part ? "ok" : "att"}">${verse >= part ? "Versé le " + jourCourt(s.verse_le) : "À venir"}</span></div>` : `<div class="aide" style="margin:4px 0 0">Tu n'as pas travaillé cette semaine-là.</div>`}</div>` +
+    `<h2>Jour par jour</h2>` + (s.jours || []).map((j) => { const d = new Date(j.jour + "T12:00:00"), m = j.parts.find((q) => q.moi);
+      return `<button class="rangee${m ? "" : " pale"}" onclick="detailPot('${j.jour}')"><span class="date"><i>${d.toLocaleDateString("fr-CA", { weekday: "short" })}</i><b>${d.getDate()}</b></span><span class="txt"><b>${m ? argent(m.cents) : "Pas travaillé"}</b><small class="plie">${m ? `${hmin(m.heures)}${j.heure_cents != null ? " à " + argent(j.heure_cents) + " l'heure" : ""}` : `Pot du jour : ${argent(j.pot_cents)}`}</small></span>${svg("fl", "fl")}</button>`; }).join("") +
+    `<h2 style="display:flex;justify-content:space-between;gap:8px">Toute l'équipe<span class="r" style="font-size:16px">${argent(s.pot_cents)}</span></h2><div class="carte">${parts(s.equipe || [])}</div><p class="aide">Une équipe, un pot : le pot du jour est partagé aux heures travaillées.</p>`;
+}
+function detailPot(jour) {
+  const j = potDuJour(jour); if (!j) return;
+  feuille(`<h2 class="maj">${grandJour(jour)}</h2>` + ligne("Pot du jour", argent(j.pot_cents)) + (j.heure_cents != null ? ligne("Valeur de l'heure", argent(j.heure_cents)) : "") + `<div style="margin:14px 0 6px">${parts(j.parts)}</div><button class="btn gris" onclick="fermerFeuille()">Fermer</button>`);
 }
 function ouvrirCorrection(id) {
   idCorrection = id; const x = id == null ? null : (mesPoincons || []).find((q) => Number(q.maison_id) === Number(id));
