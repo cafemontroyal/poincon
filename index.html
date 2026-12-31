@@ -287,7 +287,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-k";
+const VERSION = "2026-12-31-l";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -1315,7 +1315,7 @@ document.addEventListener("visibilitychange", async () => {
 // ---- notifications sur le téléphone ----
 const PEUT_NOTIFIER = !POSTE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const EST_IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent), EN_APPLI = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-const POUR_TOUS = false;   // passe à true quand Alexandre dit go
+const POUR_TOUS = true;
 const notifOuvertes = () => POUR_TOUS || gerant;
 // Android : Chrome offre l'installation en un geste ; on garde son invitation pour notre bouton.
 let invite = null;
