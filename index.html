@@ -109,6 +109,9 @@ input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12
 body:has(.fil:not(.cache)) main{padding-bottom:0}
 .nom{display:flex;align-items:center;width:100%;min-height:60px;text-align:left;background:var(--carte);border:0;border-radius:16px;padding:14px 18px;margin-bottom:8px;font-size:19px;font-weight:600}
 .etapes{margin:12px 0 0;padding-left:24px}.etapes li{padding:5px 0}
+.pas{list-style:none;counter-reset:p;margin:0;padding:0}.pas li{counter-increment:p;display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--ligne)}.pas li:first-child{border:0}.pas li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--action);color:var(--carte);display:grid;place-items:center;font-weight:650;font-size:16px}.pas li>span{flex:1}.pas small{display:block;color:var(--gris);font-size:15px}
+.ico{width:30px;height:30px;flex:none;fill:currentColor}
+.fleche{text-align:right;padding-right:22px;font-size:40px;line-height:1;color:var(--action);font-weight:700;animation:saut 1.2s ease-in-out infinite}@keyframes saut{50%{transform:translateY(10px)}}@media (prefers-reduced-motion:reduce){.fleche{animation:none}}
 /* paie */
 .rangee.haut{align-items:flex-start}.rangee.haut .date{padding-top:2px}
 .detail{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gris);margin-top:3px}.txt b+small+.detail{margin-top:10px;padding-top:9px;border-top:1px solid var(--ligne)}.detail.tot{color:var(--encre);font-weight:650}
@@ -276,7 +279,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-b";
+const VERSION = "2026-12-31-c";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -1341,17 +1344,13 @@ async function preparerPassage() {
   try { const { jeton } = await api({ action: "passage", _f: "push", employe_id: moi.employe_id, code }); passage = jeton; passageLe = Date.now();
     document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove()); const l = document.createElement("link"); l.rel = "manifest"; l.crossOrigin = "anonymous"; l.href = API + "-push?i=" + jeton; document.head.append(l); } catch (e) {}
 }
-async function installer() {
-  const u = location.origin + location.pathname + (passage ? "?i=" + passage : "");
-  try { await navigator.share({ url: u }); } catch (e) {}
-  const p = $("plan-b"); if (p) p.classList.remove("cache");
-}
 function dessinerNotif() {
   const z = $("notif-corps"); if (!z) return; const etapes = (l) => `<ol class="etapes">${l.map((x) => `<li>${x}</li>`).join("")}</ol>`; let h;
   if (notifActives()) h = `<div class="carte"><b>Les notifications sont activées.</b><button class="btn" onclick="essaiNotif()">Envoyer un essai</button><button class="btn gris" onclick="arreterNotif()">Arrêter sur cet appareil</button></div>`;
   else if (EST_IPHONE && !EN_APPLI) { preparerPassage();
-    h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><button class="btn" onclick="installer()">Installer</button><p style="margin:16px 0 0">Touche ensuite <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</p><p>Ouvre l'icône MRE et touche le bouton vert.</p>
-      <div id="plan-b" class="cache" style="border-top:1px solid var(--ligne);margin-top:14px;padding-top:14px"><b>Tu ne vois pas « Sur l'écran d'accueil » ?</b><p class="aide">Touche les trois points (•••) en bas de Safari, puis Partager, puis descends dans la liste.</p></div></div>`; }
+    const ic = (d) => `<svg viewBox="0 0 24 24" class="ico">${d}</svg>`, pts = ic('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>'), part = ic('<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'), plus = ic('<rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+    h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><ol class="pas"><li><span>Dans la barre de Safari, tout en bas, touche</span>${pts}</li><li><span>Touche <b>Partager</b></span>${part}</li><li><span>Touche <b>Sur l'écran d'accueil</b><small>Pas visible ? Touche d'abord Afficher plus.</small></span>${plus}</li><li><span>Touche <b>Ajouter</b>, puis ouvre l'icône MRE</span><img src="icone-192.png" alt="" class="ico" style="border-radius:7px"></li></ol></div>
+      <div class="fleche" aria-hidden="true">↓</div>`; }
   else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
   else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées sur ce téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications, puis MRE.", "Active « Autoriser les notifications ».", "Reviens ici."]) : etapes(["Touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications, puis Autoriser.", "Reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
   else h = `<div class="carte"><h2 style="margin-top:0">Une dernière touche</h2><p>Pour être averti même quand l'appli est fermée.</p><button class="btn" id="b-notif" onclick="activerNotif()">Activer les notifications</button></div>`;
