@@ -117,6 +117,7 @@ body:has(.fil:not(.cache)) main{padding-bottom:0}
 .fleche{text-align:right;padding-right:22px;font-size:40px;line-height:1;color:var(--action);font-weight:700;animation:saut 1.2s ease-in-out infinite}@keyframes saut{50%{transform:translateY(10px)}}@media (prefers-reduced-motion:reduce){.fleche{animation:none}}
 .co{background:var(--carte);border-radius:18px;padding:16px;margin-bottom:12px}.co h3{margin:0;font-size:19px}.co p{margin:2px 0 10px}.co-l{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ligne);font-variant-numeric:tabular-nums}.co-l b{font-weight:500;text-align:right}.co-l.fort b{font-weight:700}.co-l span{color:var(--gris)}.co .co-r{margin:4px 0 10px;padding-top:10px;border-top:1px solid var(--ligne)}
 .emery{display:flex;gap:12px;align-items:flex-start;background:var(--doux);color:var(--encre);border-radius:14px;padding:12px;margin:10px 0}.emery b{display:block;font-size:16px;font-weight:650}.emery p{margin:2px 0 0;font-size:16px}.em-ic{flex:none;width:34px;height:34px;border-radius:50%;background:#1f3b2d;color:#f6d77a;display:grid;place-items:center;font-weight:700;font-size:18px}.emery.demander,.emery.voir{background:var(--creux)}.emery.refuser{background:var(--rouge-doux)}
+.propos small{color:var(--gris);font-size:14px}.propos b{display:block;font-size:17px}.propos p{margin:4px 0 0;font-size:16px}
 /* paie */
 .rangee.haut{align-items:flex-start}.rangee.haut .date{padding-top:2px}
 .detail{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gris);margin-top:3px}.txt b+small+.detail{margin-top:10px;padding-top:9px;border-top:1px solid var(--ligne)}.detail.tot{color:var(--encre);font-weight:650}
@@ -248,7 +249,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
   <p class="aide">Émery, l'IA de MRE, te répond tout de suite. Alexandre voit tout.</p>
   <button class="lien cache" id="m-plus" onclick="filComplet=true;afficherMessages()">Voir les messages plus anciens</button><div id="m-fil"></div><div id="m-msg"></div>
   <div class="saisie"><textarea id="m-texte" rows="1" maxlength="1000" placeholder="Écris ton message" aria-label="Ton message"></textarea><button id="m-envoyer" onclick="envoyerMessage()" aria-label="Envoyer"><svg><use href="#i-envoi"/></svg></button></div></div>
-<div class="page fil cache" id="p-conv" data-titre="Discussion"><div id="e-messages"></div>
+<div class="page fil cache" id="p-conv" data-titre="Discussion"><div id="e-propos"></div><div id="e-messages"></div>
   <div class="saisie"><textarea id="e-texte" rows="1" maxlength="1000" placeholder="Écris ton message" aria-label="Ton message"></textarea><button id="e-envoyer" onclick="ecrireConv()" aria-label="Envoyer"><svg><use href="#i-envoi"/></svg></button></div></div>
 <div class="page cache" id="p-annuaire" data-titre="Équipe"><div id="e-membres">Chargement…</div><div class="carte"><label class="coche"><input type="checkbox" id="e-partage" onchange="partagerTel(this.checked)">Montrer mon numéro de cellulaire à l'équipe</label><p class="aide">Le point vert : en service en ce moment. La gérance voit tous les numéros.</p></div></div>
 <div class="page cache" id="p-annonces" data-titre="Annonces">
@@ -276,7 +277,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
   <details><summary>« La position est refusée »</summary><p>Touche « Commencer mon quart » : les étapes pour ton téléphone s'affichent. Pas de position ? Poinçonne sur l'ordinateur de gérance (icône MRE).</p></details>
   <details><summary>« … m du restaurant » alors que je suis sur place</summary><p>Active le Wi-Fi, même sans te connecter, attends quelques secondes près d'une fenêtre, puis réessaie.</p></details>
   <details><summary>J'ai oublié mon code</summary><p>Choisis ton nom, puis « J'ai oublié mon code ». Quand il est remis à zéro, tu en choisis un nouveau.</p></details>
-  <details><summary>Mettre l'appli sur mon écran d'accueil</summary><p><b>iPhone (Safari) :</b> bouton Partager, puis « Sur l'écran d'accueil ». Si l'iPhone propose « Ouvrir comme app web », désactive-le : la position fonctionne mieux dans Safari.</p><p><b>Android (Chrome) :</b> les trois points en haut, puis « Ajouter à l'écran d'accueil ».</p></details></div>
+  <details id="aide-installer"><summary>Mettre l'appli sur mon écran d'accueil</summary><p>Va dans « Plus », puis « Notifications » : les étapes pour ton téléphone s'affichent.</p></details></div>
   <h2>Signaler un problème</h2><div class="carte"><textarea id="p-detail" rows="3" maxlength="900" placeholder="Qu'est-ce qui ne marche pas ?" aria-label="Le problème"></textarea><button class="btn" onclick="signaler()">Envoyer</button><div id="probleme-msg"></div></div></div>
 </section>
 </main>
@@ -286,7 +287,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-i";
+const VERSION = "2026-12-31-k";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -676,14 +677,7 @@ let convOuverte = null, annuaire = null;
 
 
 
-async function ecrireConv() {
-  const t = $("e-texte").value.trim();
-  if (!t || !convOuverte) return;
-  $("e-envoyer").disabled = true;
-  try { await api({ action: "conv_ecrire", employe_id: moi.employe_id, code, conv: convOuverte, texte: t }); $("e-texte").value = ""; await lireConv(convOuverte); }
-  catch (e) { message("e-msg", e.message); }
-  finally { $("e-envoyer").disabled = false; }
-}
+
 async function retirerMsg(idM) {
   try { await api({ action: "conv_retirer", employe_id: moi.employe_id, code, message: idM }); await lireConv(convOuverte, true); }
   catch (e) { message("e-msg", e.message); }
@@ -1152,7 +1146,7 @@ function afficherMessages() {
   }).join("");
   const fil = courrier.messages.filter((m) => !(m.de !== "employe" && att.has(m.v))), vus = filComplet ? fil : fil.slice(-12);
   $("m-plus").classList.toggle("cache", filComplet || fil.length <= 12);
-  $("m-fil").innerHTML = vus.length ? vus.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}">${m.de === "employe" ? "" : `<span class="auteur">${m.de === "agent" ? "Assistant (Claude)" : "Gérance"}</span>`}${echapper(m.texte)}<small>${quand(m.le)}</small></div>`).join("") : `<p class="aide">Pose ta question ici : un poinçon oublié, un congé, un problème.</p>`;
+  $("m-fil").innerHTML = vus.length ? vus.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}">${m.de === "employe" ? "" : `<span class="auteur">${m.de === "agent" ? "Émery, l'IA de MRE" : "Gérance"}</span>`}${echapper(m.texte)}<small>${quand(m.le)}</small></div>`).join("") : `<p class="aide">Pose ta question ici : un poinçon oublié, un congé, un problème.</p>`;
   dessinerConvs(); dessinerNav();
 }
 async function envoyerMessage() {
@@ -1176,7 +1170,26 @@ async function chargerEquipe(silence) {
   } catch (e) { if (!silence) toast(e.message); }
   minuterieEquipe = setTimeout(() => chargerEquipe(true), convOuverte ? 15000 : 60000);
 }
-function ouvrirConv(idC, avec) { $("e-messages").innerHTML = "Chargement…"; ouvrir("p-conv", "Discussion"); lireConv(idC, false, avec).then(() => chargerEquipe(true)); }
+// propos : ce dont il est question quand on écrit à partir d'une demande ; le premier message part avec.
+let propos = null, convVoulue = null;
+function ouvrirConv(idC, avec, sujet) {
+  if (avec && moi && Number(avec) === Number(moi.employe_id)) { ouvrir("p-gerance-fil"); return; }
+  propos = sujet || null; convVoulue = [idC, avec]; convOuverte = null; $("e-texte").value = ""; $("e-messages").innerHTML = `<p class="aide">Chargement…</p>`; dessinerPropos();
+  ouvrir("p-conv", sujet ? sujet.qui : "Discussion"); return lireConv(idC, false, avec).then(() => chargerEquipe(true));
+}
+function dessinerPropos() { $("e-propos").innerHTML = propos ? `<div class="carte propos"><small>À propos de</small><b>${echapper(propos.titre)}</b>${propos.detail ? `<p>${echapper(propos.detail)}</p>` : ""}</div>` : ""; $("e-texte").placeholder = propos ? `Écris à ${propos.qui}` : "Écris ton message"; }
+async function ecrireConv() {
+  const t = $("e-texte").value.trim(); if (!t || !convOuverte) return; $("e-envoyer").disabled = true;
+  const texte = propos ? `${propos.debut}\n\n${t}`.slice(0, 1000) : t;
+  try { await api({ action: "conv_ecrire", employe_id: moi.employe_id, code, conv: convOuverte, texte }); $("e-texte").value = ""; propos = null; dessinerPropos(); await lireConv(convOuverte); }
+  catch (e) { toast(e.message); } finally { $("e-envoyer").disabled = false; }
+}
+function ecrireAPropos(i) {
+  const c = corrections[i]; if (!c) return; const j = c.jour ? grandJour(c.jour) : "";
+  aller("messages");
+  ouvrirConv(null, Number(c.employe_id), c.genre === "demande" ? { qui: c.qui, titre: `Son message : « ${c.raison} »`, detail: "", debut: `À propos de ton message « ${String(c.raison).slice(0, 200)} » :` }
+    : { qui: c.qui, titre: `Son poinçon du ${j}`, detail: `Inscrit : ${c.avant}. Demandé : ${c.demande}.`, debut: `À propos de ton poinçon du ${j} :` });
+}
 async function lireConv(idC, silence, avec) {
   try {
     const d = await api({ action: "conv_lire", employe_id: moi.employe_id, code, conv: idC || undefined, avec: avec || undefined });
@@ -1185,7 +1198,7 @@ async function lireConv(idC, silence, avec) {
     const bas = innerHeight + scrollY > document.body.scrollHeight - 80;
     $("e-messages").innerHTML = d.messages.length ? d.messages.map((m) => `<div class="bulle ${m.moi ? "moi" : "eux"}">${!m.moi && d.genre === "equipe" ? `<span class="auteur">${echapper(m.de)}</span>` : ""}${m.retire ? "<i>Message retiré</i>" : echapper(m.texte)}<small>${quand(m.le)}${m.moi && m.lu_par_autre ? ", lu" : ""}${m.retirable ? ` <a href="#" onclick="retirerMsg(${m.id});return false">Retirer</a>` : ""}</small></div>`).join("") : `<p class="aide">Aucun message. Écris le premier.</p>`;
     if (!silence || bas) window.scrollTo(0, document.body.scrollHeight);
-  } catch (e) { toast(e.message); }
+  } catch (e) { if (silence || pile[pile.length - 1] !== "p-conv") return; $("e-messages").innerHTML = `<div class="msg err">La discussion ne s'ouvre pas. ${echapper(e.message)}</div><button class="btn gris" onclick="ouvrirConv(convVoulue[0],convVoulue[1],propos)">Réessayer</button>`; }
 }
 async function chargerAnnuaire() {
   try {
@@ -1302,7 +1315,13 @@ document.addEventListener("visibilitychange", async () => {
 // ---- notifications sur le téléphone ----
 const PEUT_NOTIFIER = !POSTE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const EST_IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent), EN_APPLI = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-const notifOuvertes = () => gerant;   // essai : la gérance seulement
+const POUR_TOUS = false;   // passe à true quand Alexandre dit go
+const notifOuvertes = () => POUR_TOUS || gerant;
+// Android : Chrome offre l'installation en un geste ; on garde son invitation pour notre bouton.
+let invite = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); if (POSTE || EN_APPLI) return; invite = e; if (moi) { dessinerNotif(); dessinerAccueil(); } });
+addEventListener("appinstalled", () => { invite = null; if (moi) { dessinerNotif(); dessinerAccueil(); toast("C'est installé. L'icône MRE est sur ton téléphone.", true); } });
+async function installerAndroid() { const i = invite; if (!i) return; invite = null; try { await i.prompt(); await i.userChoice; } catch (e) {} dessinerNotif(); dessinerAccueil(); }
 let abonnement = null;
 if (PEUT_NOTIFIER) {
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.pushManager.getSubscription()).then((s) => { abonnement = s; if (moi) { dessinerNotif(); dessinerAccueil(); } }).catch(() => {});
@@ -1313,7 +1332,7 @@ let notifVoulue = null; try { notifVoulue = new URLSearchParams(location.search)
 function allerNotif(o) {
   if (!moi || !code) { notifVoulue = o; return; }
   if (feuilleOuverte()) $("feuille").close();
-  if (o === "installer") { if (gerant && EST_IPHONE && !EN_APPLI) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
+  if (o === "installer") { if (notifOuvertes() && !POSTE && !EN_APPLI && !notifActives()) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
   if (o === "gerance" && gerant) { aller("gerance"); vueGerance("app"); chargerGerance(); chargerCorrections(); chargerRecos(); }
   else if (/^conv:\d+$/.test(o)) { aller("messages"); ouvrirConv(Number(o.slice(5))); }
   else if (o === "fil") { aller("messages"); ouvrir("p-gerance-fil"); chargerMessages(); }
@@ -1355,6 +1374,7 @@ function dessinerAppelNotif() {
   const z = $("ac-notif"); if (!z) return; let h = ""; const quoi = gerant ? "Sois averti des messages et des demandes à approuver." : "Sois averti des messages, de l'horaire et des quarts offerts.";
   if (moi && notifOuvertes() && !POSTE && !notifActives()) {
     if (EST_IPHONE && !EN_APPLI) h = carteAFaire("installer", "Installe l'appli", "4 petits gestes, une seule fois.", "Montre-moi", "ouvrir('p-notif')");
+    else if (invite) h = carteAFaire("installer", "Installe l'appli", "Un seul geste, une seule fois.", "Installer", "installerAndroid()");
     else if (PEUT_NOTIFIER && Notification.permission !== "denied") h = carteAFaire("cloche", "Active tes notifications", quoi, "Activer", "activerNotif()", "data-notif");
     else if (PEUT_NOTIFIER) h = carteAFaire("cloche", "Tes notifications sont bloquées", "Un réglage du téléphone à changer.", "Montre-moi", "ouvrir('p-notif')");
   }
@@ -1365,8 +1385,9 @@ function dessinerNotif() {
   if (notifActives()) h = `<div class="carte"><b>Les notifications sont activées.</b><button class="btn" onclick="essaiNotif()">Envoyer un essai</button><button class="btn gris" onclick="arreterNotif()">Arrêter sur cet appareil</button></div>`;
   else if (EST_IPHONE && !EN_APPLI) { preparerPassage();
     const ic = (d) => `<svg viewBox="0 0 24 24" class="ico">${d}</svg>`, pts = ic('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>'), part = ic('<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'), plus = ic('<rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
-    h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><ol class="pas"><li><span>Dans la barre de Safari, tout en bas, touche</span>${pts}</li><li><span>Touche <b>Partager</b></span>${part}</li><li><span>Touche <b>Sur l'écran d'accueil</b><small>Pas visible ? Touche d'abord Afficher plus.</small></span>${plus}</li><li><span>Touche <b>Ajouter</b>, puis ouvre l'icône MRE</span><img src="icone-192.png" alt="" class="ico" style="border-radius:7px"></li></ol></div>
-      <div class="fleche" aria-hidden="true">↓</div>`; }
+    h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><ol class="pas">${/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? `<li><span>En haut, à droite de l'adresse, touche <b>Partager</b></span>${part}</li>` : `<li><span>Dans la barre de Safari, tout en bas, touche</span>${pts}</li><li><span>Touche <b>Partager</b></span>${part}</li>`}<li><span>Touche <b>Sur l'écran d'accueil</b><small>Pas visible ? Touche d'abord Afficher plus.</small></span>${plus}</li><li><span>Touche <b>Ajouter</b>, puis ouvre l'icône MRE</span><img src="icone-192.png" alt="" class="ico" style="border-radius:7px"></li></ol></div>
+      ${/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? "" : '<div class="fleche" aria-hidden="true">↓</div>'}`; }
+  else if (invite) h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><p>L'icône MRE s'ajoute à ton téléphone. Un seul geste.</p><button class="btn" onclick="installerAndroid()">Installer</button></div>`;
   else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
   else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées sur ce téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications, puis MRE.", "Active « Autoriser les notifications ».", "Reviens ici."]) : etapes(["Touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications, puis Autoriser.", "Reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
   else h = `<div class="carte"><h2 style="margin-top:0">Une dernière touche</h2><p>Pour être averti même quand l'appli est fermée.</p><button class="btn" data-notif onclick="activerNotif()">Activer les notifications</button></div>`;
@@ -1404,7 +1425,7 @@ function dessinerCorrections() {
   const lg = (a, v, fort) => `<div class="co-l${fort ? " fort" : ""}"><span>${a}</span><b>${v}</b></div>`;
   const deux = (i, non, oui) => `<div class="rang"><button class="btn gris" onclick="trancher(${i},false)">${non}</button><button class="btn" onclick="trancher(${i},true)">${oui}</button></div>`;
   $("g-corr").innerHTML = corrections.map((c, i) => {
-    const ecrire = `<button class="btn gris" onclick="aller('messages');ouvrirConv(null,${Number(c.employe_id)})">Lui écrire</button>`;
+    const ecrire = `<button class="btn gris" onclick="ecrireAPropos(${i})">Lui écrire</button>`;
     if (c.genre === "code") return `<div class="co"><h3>${echapper(c.qui)} a oublié son code</h3><p>Son code sera effacé. À sa prochaine ouverture, l'appli lui en fera choisir un nouveau.</p>${deux(i, "Refuser", "Remettre à zéro")}</div>`;
     if (c.genre === "demande") return `<div class="co"><h3>Message de ${echapper(c.qui)}</h3><p>${echapper(c.raison)}</p>${blocEmery("demande:" + c.id)}<div class="rang">${ecrire}<button class="btn" onclick="trancher(${i},true)">C'est réglé</button></div></div>`;
     return `<div class="co"><h3>Poinçon à corriger : ${echapper(c.qui)}</h3><p class="maj">${grandJour(c.jour)}</p>${lg("Inscrit", echapper(c.avant))}${c.demande !== c.avant ? lg("Demandé", echapper(c.demande), true) : ""}${c.horaire ? lg("Horaire prévu", echapper(c.horaire)) : ""}${c.heures_apres != null && c.demande !== c.avant ? lg("Heures payées", `${c.heures_avant == null ? "aucune" : hmin(c.heures_avant)} → ${hmin(c.heures_apres)}`) : ""}${c.raison ? `<p class="co-r">« ${echapper(c.raison)} »</p>` : ""}${blocEmery(c.genre + ":" + c.id)}` +
@@ -1435,6 +1456,8 @@ async function chargerRecos() {
 function poserRecos() {
   document.querySelectorAll('#g-demandes input[id^="gn-"]').forEach((x) => { const m = x.id.match(/^gn-(\w+)-(\d+)$/); if (!m || x.previousElementSibling && x.previousElementSibling.classList.contains("emery")) return; const h = blocEmery(m[1] + ":" + m[2]); if (h) x.insertAdjacentHTML("beforebegin", h); });
 }
+
+if (!POUR_TOUS) $("aide-installer").classList.add("cache");
 
 // ---- démarrage ----
 if (POSTE) demarrerPoste();
