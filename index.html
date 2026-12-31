@@ -285,7 +285,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-g";
+const VERSION = "2026-12-31-h";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -1392,7 +1392,7 @@ async function verifierVersion() {
 }
 
 // ---- corrections de poinçon et codes oubliés : la gérance tranche dans l'appli ----
-const CORRECTIONS = false;   // en ligne seulement quand Alexandre l'aura approuvé
+const CORRECTIONS = true;
 let corrections = [], nGerance = 0;
 function compterGerance() { aApprouver = nGerance + corrections.length; const gd = $("g-demandes"); if (gd) gd.classList.toggle("cache", corrections.length > 0 && gd.textContent.trim() === "Rien à approuver."); dessinerAccueil(); }
 async function chargerCorrections() {
@@ -1401,9 +1401,14 @@ async function chargerCorrections() {
 }
 function dessinerCorrections() {
   const lg = (a, v, fort) => `<div class="co-l${fort ? " fort" : ""}"><span>${a}</span><b>${v}</b></div>`;
-  $("g-corr").innerHTML = corrections.map((c, i) => c.genre === "code"
-    ? `<div class="co"><h3>${echapper(c.qui)} a oublié son code</h3><p>Son code sera effacé. À sa prochaine ouverture, l'appli lui en fera choisir un nouveau.</p><div class="rang"><button class="btn gris" onclick="trancher(${i},false)">Refuser</button><button class="btn" onclick="trancher(${i},true)">Remettre à zéro</button></div></div>`
-    : `<div class="co"><h3>Poinçon à corriger : ${echapper(c.qui)}</h3><p class="maj">${grandJour(c.jour)}</p>${lg("Inscrit", c.avant)}${lg("Demandé", c.demande, true)}${c.horaire ? lg("Horaire prévu", c.horaire) : ""}${lg("Heures payées", `${hmin(c.heures_avant)} → ${hmin(c.heures_apres)}`)}${c.raison ? `<p class="co-r">« ${echapper(c.raison)} »</p>` : ""}${c.versee ? `<div class="msg err">Les pourboires de cette semaine sont déjà versés. À régler avec Claude.</div>` : `<div class="rang"><button class="btn gris" onclick="trancher(${i},false)">Refuser</button><button class="btn" onclick="trancher(${i},true)">Approuver</button></div>`}</div>`).join("");
+  const deux = (i, non, oui) => `<div class="rang"><button class="btn gris" onclick="trancher(${i},false)">${non}</button><button class="btn" onclick="trancher(${i},true)">${oui}</button></div>`;
+  $("g-corr").innerHTML = corrections.map((c, i) => {
+    const ecrire = `<button class="btn gris" onclick="aller('messages');ouvrirConv(null,${Number(c.employe_id)})">Lui écrire</button>`;
+    if (c.genre === "code") return `<div class="co"><h3>${echapper(c.qui)} a oublié son code</h3><p>Son code sera effacé. À sa prochaine ouverture, l'appli lui en fera choisir un nouveau.</p>${deux(i, "Refuser", "Remettre à zéro")}</div>`;
+    if (c.genre === "demande") return `<div class="co"><h3>Message de ${echapper(c.qui)}</h3><p>${echapper(c.raison)}</p><div class="rang">${ecrire}<button class="btn" onclick="trancher(${i},true)">C'est réglé</button></div></div>`;
+    return `<div class="co"><h3>Poinçon à corriger : ${echapper(c.qui)}</h3><p class="maj">${grandJour(c.jour)}</p>${lg("Inscrit", echapper(c.avant))}${c.demande !== c.avant ? lg("Demandé", echapper(c.demande), true) : ""}${c.horaire ? lg("Horaire prévu", echapper(c.horaire)) : ""}${c.heures_apres != null && c.demande !== c.avant ? lg("Heures payées", `${c.heures_avant == null ? "aucune" : hmin(c.heures_avant)} → ${hmin(c.heures_apres)}`) : ""}${c.raison ? `<p class="co-r">« ${echapper(c.raison)} »</p>` : ""}` +
+      (c.bloc ? `<div class="msg err">${echapper(c.bloc)}</div><div class="rang">${ecrire}${c.genre === "poincon" && /déjà /.test(c.bloc) ? "" : `<button class="btn gris" onclick="trancher(${i},false)">Refuser</button>`}</div>` : deux(i, "Refuser", "Approuver")) + `</div>`;
+  }).join("");
 }
 function trancher(i, ok) {
   const c = corrections[i]; if (!c) return;
