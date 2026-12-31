@@ -276,7 +276,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-a";
+const VERSION = "2026-12-31-b";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -1110,7 +1110,7 @@ function dessinerAccueil() {
   const alerte = (titre, sous, geste) => `<button class="rangee afaire" onclick="${geste}"><span class="txt"><b>${titre}</b><small class="plie">${sous}</small></span>${svg("fl", "fl")}</button>`;
   an.filter((a) => a.importante && !a.lu).forEach((a) => h += alerte("À lire : " + echapper(a.titre), "Annonce de la gérance", "ouvrir('p-annonces')"));
   if (aApprouver) h += alerte(aApprouver > 1 ? `${aApprouver} demandes à approuver` : "Une demande à approuver", "L'équipe attend ta réponse", "aller('gerance');vueGerance('app')");
-  if (notifOuvertes() && !POSTE && !notifActives() && (PEUT_NOTIFIER || EST_IPHONE)) h += alerte("Active les notifications", "Pour être averti même quand l'appli est fermée", "ouvrir('p-notif')").replace(" afaire", "");
+  if (notifOuvertes() && !POSTE && !notifActives() && (PEUT_NOTIFIER || EST_IPHONE)) h += alerte("Installe les notifications", "Pour être averti même quand l'appli est fermée", "ouvrir('p-notif')").replace(" afaire", "");
   const pn = pourboiresNeufs(); if (pn) h += `<button class="rangee" onclick="aller('paie');vuePaie('pourb')"><span class="txt"><b>Tes pourboires sont versés : ${argent(pn.ma_part_cents)}</b><small class="plie">Semaine du ${jourCourt(pn.debut)} au ${jourCourt(pn.fin)}</small></span>${svg("fl", "fl")}</button>`;
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
@@ -1310,6 +1310,7 @@ let notifVoulue = null; try { notifVoulue = new URLSearchParams(location.search)
 function allerNotif(o) {
   if (!moi || !code) { notifVoulue = o; return; }
   if (feuilleOuverte()) $("feuille").close();
+  if (o === "installer") { if (gerant && !notifActives()) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
   if (o === "gerance" && gerant) { aller("gerance"); vueGerance("app"); chargerGerance(); }
   else if (o === "messages") { aller("messages"); chargerMessages(true); chargerEquipe(true); }
   else if (o === "annonces") { aller("accueil"); ouvrir("p-annonces"); }
@@ -1333,21 +1334,43 @@ async function arreterNotif(silence) {
   const s = abonnement; abonnement = null; garder("mre_notif", null); if (!silence) { dessinerNotif(); dessinerAccueil(); }
   if (!s) return; try { await api({ action: "retirer", _f: "push", endpoint: s.endpoint }); await s.unsubscribe(); if (!silence) message("notif-msg", "Notifications arrêtées sur cet appareil.", true); } catch (e) {}
 }
+// Installation : sur iPhone, l'icône est obligatoire (règle d'Apple). Le bouton ouvre la feuille de partage ; l'icône s'ouvre ensuite déjà au nom de la personne.
+let passage = null, passageLe = 0;
+async function preparerPassage() {
+  if (passage && Date.now() - passageLe < 1200000) return;
+  try { const { jeton } = await api({ action: "passage", _f: "push", employe_id: moi.employe_id, code }); passage = jeton; passageLe = Date.now();
+    document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove()); const l = document.createElement("link"); l.rel = "manifest"; l.crossOrigin = "anonymous"; l.href = API + "-push?i=" + jeton; document.head.append(l); } catch (e) {}
+}
+async function installer() {
+  const u = location.origin + location.pathname + (passage ? "?i=" + passage : "");
+  try { await navigator.share({ url: u }); } catch (e) {}
+  const p = $("plan-b"); if (p) p.classList.remove("cache");
+}
 function dessinerNotif() {
   const z = $("notif-corps"); if (!z) return; const etapes = (l) => `<ol class="etapes">${l.map((x) => `<li>${x}</li>`).join("")}</ol>`; let h;
-  if (notifActives()) h = `<div class="carte"><b>Les notifications sont activées sur cet appareil.</b><p class="aide">Tu es averti même quand l'appli est fermée : messages, échanges de quarts, congés et disponibilités à approuver, poinçons à corriger.</p><button class="btn" onclick="essaiNotif()">Envoyer un essai</button><button class="btn gris" onclick="arreterNotif()">Arrêter sur cet appareil</button></div>`;
-  else if (EST_IPHONE && !EN_APPLI) h = `<div class="carte"><b>Sur iPhone, l'appli doit d'abord être sur ton écran d'accueil.</b>${etapes(["Si une icône MRE y est déjà, supprime-la : elle a été faite autrement.", "Dans Safari, touche Partager (le carré avec une flèche). S'il n'est pas visible, touche d'abord les trois points.", "Choisis « Sur l'écran d'accueil ».", "Laisse « Ouvrir comme app web » <b>activé</b>, puis touche Ajouter.", "Ouvre l'appli avec cette icône et entre ton code.", "Reviens ici : Plus, puis Notifications."])}</div>`;
-  else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Mets ton téléphone à jour ou ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
-  else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées dans les réglages du téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications.", "Trouve l'appli MRE.", "Active « Autoriser les notifications ».", "Reviens dans l'appli."]) : etapes(["Dans Chrome, touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications.", "Choisis Autoriser et reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
-  else h = `<div class="carte"><b>Reçois un avis même quand l'appli est fermée.</b><p class="aide">Messages, échanges de quarts, congés et disponibilités à approuver, poinçons à corriger.</p><button class="btn" id="b-notif" onclick="activerNotif()">Activer les notifications</button></div>`;
+  if (notifActives()) h = `<div class="carte"><b>Les notifications sont activées.</b><button class="btn" onclick="essaiNotif()">Envoyer un essai</button><button class="btn gris" onclick="arreterNotif()">Arrêter sur cet appareil</button></div>`;
+  else if (EST_IPHONE && !EN_APPLI) { preparerPassage();
+    h = `<div class="carte"><h2 style="margin-top:0">Installe l'appli</h2><button class="btn" onclick="installer()">Installer</button><p style="margin:16px 0 0">Touche ensuite <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</p><p>Ouvre l'icône MRE et touche le bouton vert.</p>
+      <div id="plan-b" class="cache" style="border-top:1px solid var(--ligne);margin-top:14px;padding-top:14px"><b>Tu ne vois pas « Sur l'écran d'accueil » ?</b><p class="aide">Touche les trois points (•••) en bas de Safari, puis Partager, puis descends dans la liste.</p></div></div>`; }
+  else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
+  else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées sur ce téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications, puis MRE.", "Active « Autoriser les notifications ».", "Reviens ici."]) : etapes(["Touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications, puis Autoriser.", "Reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
+  else h = `<div class="carte"><h2 style="margin-top:0">Une dernière touche</h2><p>Pour être averti même quand l'appli est fermée.</p><button class="btn" id="b-notif" onclick="activerNotif()">Activer les notifications</button></div>`;
   z.innerHTML = h;
+}
+// Première ouverture de l'icône : la personne est déjà connue, l'écran d'activation s'affiche tout seul.
+async function demarrer() {
+  let i = null; try { const q = new URLSearchParams(location.search); i = q.get("i"); if (i) history.replaceState(null, "", location.pathname); } catch (e) {}
+  if (i && !(moi && code) && EN_APPLI) {
+    try { const { passage: p } = await api({ action: "passage_prendre", _f: "push", jeton: i }); if (p) { moi = p.moi; code = p.code; garder("mre_moi", moi); garder("mre_code", code); notifVoulue = "installer"; } } catch (e) {}
+  }
+  if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
 }
 
 // ---- démarrage ----
 if (POSTE) demarrerPoste();
 else {
   moi = lire("mre_moi"); code = lire("mre_code");
-  if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
+  demarrer();
 }
 </script>
 </body>
