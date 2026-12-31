@@ -284,17 +284,9 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-e";
+const VERSION = "2026-12-31-f";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
-async function verifierVersion() {
-  try {
-    const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim();
-    if (v && v !== VERSION && !moi && sessionStorage.getItem("mre_maj") !== v) {
-      sessionStorage.setItem("mre_maj", v);
-      location.replace(location.pathname + "?" + (new URLSearchParams(location.search).has("poste") ? "poste=1&" : "") + "maj=" + encodeURIComponent(v));
-    }
-  } catch (e) {}
-}
+
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
 let moi = null;          // { employe_id, prenom, initiale, a_un_code }
 let code = null;
@@ -1301,7 +1293,7 @@ document.addEventListener("visibilitychange", async () => {
   if (!moi || !code || Date.now() - cachee < 60000) return;
   rafraichirEtat(); chargerHoraire(); chargerMessages(true); chargerEchanges(); chargerEquipe(true);
   if (!feuilleOuverte() && ![...document.querySelectorAll("textarea,input[type=text]")].some((x) => x.offsetParent && x.value)) {
-    try { const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim(); if (/^\d{4}-/.test(v) && v !== VERSION && sessionStorage.getItem("mre_maj") !== v) { sessionStorage.setItem("mre_maj", v); location.reload(); } } catch (e) {}
+    verifierVersion();
   }
 });
 
@@ -1382,6 +1374,17 @@ async function demarrer() {
     try { const { passage: p } = await api({ action: "passage_prendre", _f: "push", jeton: i }); if (p) { moi = p.moi; code = p.code; garder("mre_moi", moi); garder("mre_code", code); notifVoulue = "installer"; } } catch (e) {}
   }
   if (moi && code) accueil(); else if (moi) choisir(moi); else chargerNoms();
+}
+
+// Mise à jour : aussi quand la personne est déjà entrée (31 déc. 2026), sauf si elle écrit, a une feuille ouverte ou poinçonne.
+function occupe() { return feuilleOuverte() || (moi && code && $("b-poincon").disabled && !!etatData) || [...document.querySelectorAll("textarea,input")].some((x) => x.offsetParent && x.value && x.type !== "checkbox" && x.type !== "radio"); }
+async function verifierVersion() {
+  try {
+    const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim();
+    if (!/^\d{4}-/.test(v) || v === VERSION || occupe() || sessionStorage.getItem("mre_maj") === v) return;
+    sessionStorage.setItem("mre_maj", v);
+    location.replace(location.pathname + "?" + (POSTE ? "poste=1&" : "") + "maj=" + encodeURIComponent(v));
+  } catch (e) {}
 }
 
 // ---- démarrage ----
