@@ -108,6 +108,7 @@ input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12
 .fil:not(.cache){display:flex;flex-direction:column;min-height:calc(100dvh - 72px - env(safe-area-inset-top))}.fil>div:not(.saisie){flex:0 1 auto}.fil .saisie{margin-top:auto}.fil .bulle.moi{margin-left:auto}
 body:has(.fil:not(.cache)) main{padding-bottom:0}
 .nom{display:flex;align-items:center;width:100%;min-height:60px;text-align:left;background:var(--carte);border:0;border-radius:16px;padding:14px 18px;margin-bottom:8px;font-size:19px;font-weight:600}
+.etapes{margin:12px 0 0;padding-left:24px}.etapes li{padding:5px 0}
 /* paie */
 .rangee.haut{align-items:flex-start}.rangee.haut .date{padding-top:2px}
 .detail{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gris);margin-top:3px}.txt b+small+.detail{margin-top:10px;padding-top:9px;border-top:1px solid var(--ligne)}.detail.tot{color:var(--encre);font-weight:650}
@@ -164,6 +165,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <symbol id="i-envoi" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
 <symbol id="i-annonce" viewBox="0 0 24 24"><path d="M4 10v4h3l8 5V5l-8 5zM18.5 9.5a4 4 0 0 1 0 5"/></symbol>
 <symbol id="i-equipe" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.800 3 5.5"/></symbol>
+<symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
 <symbol id="i-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.1"/></symbol>
 <symbol id="i-sortie" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></symbol>
@@ -256,6 +258,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
     <label class="coche"><input type="checkbox" id="k-partiel" onchange="$('k-heures').classList.toggle('cache',!this.checked)">Une partie de la journée seulement</label>
     <div id="k-heures" class="rang cache"><div><label for="k-de">De</label><input id="k-de" type="time"></div><div><label for="k-a">À</label><input id="k-a" type="time"></div></div>
     <label for="k-motif">Raison (facultatif)</label><input id="k-motif" type="text" maxlength="300" placeholder="Ex. : rendez-vous"><button class="btn" onclick="demanderConge()">Demander ce congé</button><div id="k-msg"></div></div><div id="k-liste"></div></div></div>
+<div class="page cache" id="p-notif" data-titre="Notifications"><div id="notif-corps"></div><div id="notif-msg"></div></div>
 <div class="page cache" id="p-code" data-titre="Changer mon code"><div class="carte"><div class="rang"><div><label for="n-code1">Nouveau code</label><input id="n-code1" class="code" style="font-size:24px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div><div><label for="n-code2">Encore</label><input id="n-code2" class="code" style="font-size:24px;letter-spacing:6px" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div></div><button class="btn" onclick="changerCode()">Changer mon code</button><div id="ncode-msg"></div><p class="aide">4 à 6 chiffres. Garde-le pour toi : ne le donne à personne.</p></div></div>
 <div class="page cache" id="p-aide" data-titre="Aide"><div class="carte" id="c-aide">
   <details><summary>J'ai oublié de poinçonner</summary><p>Va dans « Paie », puis « Ajouter un poinçon oublié ». Pour corriger une heure, touche la journée. La correction est approuvée avant la paie.</p></details>
@@ -273,7 +276,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-26-b";
+const VERSION = "2026-12-31-a";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -299,7 +302,7 @@ const POSTE = new URLSearchParams(location.search).has("poste") || !!jetonPoste;
 async function api(corps) {
   let r;
   try {
-    r = await fetch(corps.action === "pourboires" ? API + "-pourboires" : API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+    r = await fetch(corps.action === "pourboires" ? API + "-pourboires" : corps._f ? API + "-" + corps._f : API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
   } catch (e) { throw new Error("Pas de connexion Internet. Réessaie."); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || d.erreur) throw new Error(d.erreur || "Erreur. Réessaie.");
@@ -909,6 +912,7 @@ function ouvrir(p, titre) {
   montrer(p, titre || $(p).dataset.titre, true);
   if (p === "p-annuaire") chargerAnnuaire();
   if (p === "p-annonces") lireAnnonces();
+  if (p === "p-notif") { message("notif-msg", ""); dessinerNotif(); }
   if (p === "p-gerance-fil") { afficherMessages(); lireCourrier(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 60); }
 }
 // Le bouton « retour » du téléphone ferme la feuille ou la sous-page, sans quitter l'appli.
@@ -927,7 +931,7 @@ $("feuille").addEventListener("cancel", (e) => { e.preventDefault(); fermerFeuil
 function dessinerPlus() {
   const r = (ic, titre, sous, geste) => `<button class="rangee" onclick="${geste}">${svg(ic)}<span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${svg("fl", "fl")}</button>`;
   $("plus-liste").innerHTML = (gerant ? r("paie", "Ma paie", "", "aller('paie')") : "") + r("annonce", "Annonces", "", "ouvrir('p-annonces')") + r("equipe", "Équipe", "Écrire, appeler, voir qui est en service", "ouvrir('p-annuaire')") +
-    r("horaire", "Disponibilités et congés", "", "ouvrir('p-dispos')") + r("code", "Changer mon code", "", "ouvrir('p-code')") + r("aide", "Aide et problèmes", "", "ouvrir('p-aide')") +
+    r("horaire", "Disponibilités et congés", "", "ouvrir('p-dispos')") + (notifOuvertes() ? r("cloche", "Notifications", notifActives() ? "Activées sur cet appareil" : "Pas encore activées", "ouvrir('p-notif')") : "") + r("code", "Changer mon code", "", "ouvrir('p-code')") + r("aide", "Aide et problèmes", "", "ouvrir('p-aide')") +
     r("sortie", "Ce n'est pas moi", `L'appli est ouverte au nom de ${echapper(moi.prenom)}`, "changer()") + `<p class="aide" style="text-align:center">Version ${VERSION}</p>`;
 }
 
@@ -940,6 +944,7 @@ async function accueil() {
   rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
   if (gerant) { chargerGerance(); chargerHoraireG(); }
+  if (notifVoulue) { const o = notifVoulue; notifVoulue = null; allerNotif(o); }
 }
 async function rafraichirEtat() {
   if (!moi || !code) return; const qui = moi.employe_id;
@@ -997,6 +1002,7 @@ async function poinconner(dejaPrevenu) {
 
 // Changer de personne : rien de la précédente ne reste à l'écran (important sur le poste partagé).
 function changer() {
+  if (abonnement && !POSTE) arreterNotif(true);
   [retour, minuterieMessages, minuterieEquipe].forEach(clearTimeout); clearInterval(minuterieEtat); if (feuilleOuverte()) $("feuille").close();
   convOuverte = null; annoncesData = null; mesDispos = null; horaireG = null; semG = null; formQuart = null; echanges = null; courrier = null; paie = null; mesPoincons = null; pourboires = null; iPourb = 0; etatData = null; annuaire = null; convs = []; quartsVus = new Map(); gerant = false; aApprouver = 0; convNonLus = 0; pile = []; filComplet = false; ouverte = null;
   for (const x of ["m-fil", "m-questions", "a-faire", "ac-equipe", "ac-quarts", "ac-annonces", "h-liste", "h-jour", "x-offerts", "x-prends", "e-liste", "e-messages", "e-membres", "paie", "poincons", "annonces", "g-demandes", "g-conges", "g-grille", "hg-jours", "hg-totaux", "k-liste", "d-jours", "plus-liste", "f-corps"]) $(x).innerHTML = "";
@@ -1104,6 +1110,7 @@ function dessinerAccueil() {
   const alerte = (titre, sous, geste) => `<button class="rangee afaire" onclick="${geste}"><span class="txt"><b>${titre}</b><small class="plie">${sous}</small></span>${svg("fl", "fl")}</button>`;
   an.filter((a) => a.importante && !a.lu).forEach((a) => h += alerte("À lire : " + echapper(a.titre), "Annonce de la gérance", "ouvrir('p-annonces')"));
   if (aApprouver) h += alerte(aApprouver > 1 ? `${aApprouver} demandes à approuver` : "Une demande à approuver", "L'équipe attend ta réponse", "aller('gerance');vueGerance('app')");
+  if (notifOuvertes() && !POSTE && !notifActives() && (PEUT_NOTIFIER || EST_IPHONE)) h += alerte("Active les notifications", "Pour être averti même quand l'appli est fermée", "ouvrir('p-notif')").replace(" afaire", "");
   const pn = pourboiresNeufs(); if (pn) h += `<button class="rangee" onclick="aller('paie');vuePaie('pourb')"><span class="txt"><b>Tes pourboires sont versés : ${argent(pn.ma_part_cents)}</b><small class="plie">Semaine du ${jourCourt(pn.debut)} au ${jourCourt(pn.fin)}</small></span>${svg("fl", "fl")}</button>`;
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
@@ -1288,6 +1295,53 @@ document.addEventListener("visibilitychange", async () => {
     try { const v = (await (await fetch("version.txt?" + Date.now(), { cache: "no-store" })).text()).trim(); if (/^\d{4}-/.test(v) && v !== VERSION && sessionStorage.getItem("mre_maj") !== v) { sessionStorage.setItem("mre_maj", v); location.reload(); } } catch (e) {}
   }
 });
+
+// ---- notifications sur le téléphone ----
+const PEUT_NOTIFIER = !POSTE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const EST_IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent), EN_APPLI = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const notifOuvertes = () => gerant;   // essai : la gérance seulement
+let abonnement = null;
+if (PEUT_NOTIFIER) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((r) => r.pushManager.getSubscription()).then((s) => { abonnement = s; if (moi) { dessinerNotif(); dessinerAccueil(); } }).catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.ouvrir) allerNotif(e.data.ouvrir); });
+}
+const notifActives = () => !!abonnement && moi && lire("mre_notif") === moi.employe_id && Notification.permission === "granted";
+let notifVoulue = null; try { notifVoulue = new URLSearchParams(location.search).get("ouvrir"); if (notifVoulue) history.replaceState(null, "", location.pathname); } catch (e) {}
+function allerNotif(o) {
+  if (!moi || !code) { notifVoulue = o; return; }
+  if (feuilleOuverte()) $("feuille").close();
+  if (o === "gerance" && gerant) { aller("gerance"); vueGerance("app"); chargerGerance(); }
+  else if (o === "messages") { aller("messages"); chargerMessages(true); chargerEquipe(true); }
+  else if (o === "annonces") { aller("accueil"); ouvrir("p-annonces"); }
+  else { aller("accueil"); chargerMessages(true); }
+}
+const octets = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+async function activerNotif() {
+  const b = $("b-notif"); if (b) { b.disabled = true; b.textContent = "Un instant…"; }
+  try {
+    const p = await Notification.requestPermission(); if (p !== "granted") throw new Error(p === "denied" ? "Le téléphone a refusé les notifications pour l'appli." : "Rien n'a été activé.");
+    const r = await navigator.serviceWorker.ready, { cle } = await api({ action: "cle" , _f: "push" });
+    let s = await r.pushManager.getSubscription();
+    if (s) { const k = s.options && s.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); if (k && k !== cle) { await s.unsubscribe(); s = null; } }
+    s = s || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
+    await api({ action: "abonner", _f: "push", employe_id: moi.employe_id, code, abonnement: s.toJSON(), appareil: EST_IPHONE ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Ordinateur" });
+    abonnement = s; garder("mre_notif", moi.employe_id); dessinerNotif(); dessinerAccueil(); essaiNotif();
+  } catch (e) { dessinerNotif(); message("notif-msg", e.message || "Ça n'a pas marché. Réessaie."); }
+}
+async function essaiNotif() { try { await api({ action: "essai", _f: "push", employe_id: moi.employe_id, code }); message("notif-msg", "Essai envoyé. Il arrive dans quelques secondes.", true); } catch (e) { message("notif-msg", e.message); } }
+async function arreterNotif(silence) {
+  const s = abonnement; abonnement = null; garder("mre_notif", null); if (!silence) { dessinerNotif(); dessinerAccueil(); }
+  if (!s) return; try { await api({ action: "retirer", _f: "push", endpoint: s.endpoint }); await s.unsubscribe(); if (!silence) message("notif-msg", "Notifications arrêtées sur cet appareil.", true); } catch (e) {}
+}
+function dessinerNotif() {
+  const z = $("notif-corps"); if (!z) return; const etapes = (l) => `<ol class="etapes">${l.map((x) => `<li>${x}</li>`).join("")}</ol>`; let h;
+  if (notifActives()) h = `<div class="carte"><b>Les notifications sont activées sur cet appareil.</b><p class="aide">Tu es averti même quand l'appli est fermée : messages, échanges de quarts, congés et disponibilités à approuver, poinçons à corriger.</p><button class="btn" onclick="essaiNotif()">Envoyer un essai</button><button class="btn gris" onclick="arreterNotif()">Arrêter sur cet appareil</button></div>`;
+  else if (EST_IPHONE && !EN_APPLI) h = `<div class="carte"><b>Sur iPhone, l'appli doit d'abord être sur ton écran d'accueil.</b>${etapes(["Si une icône MRE y est déjà, supprime-la : elle a été faite autrement.", "Dans Safari, touche Partager (le carré avec une flèche). S'il n'est pas visible, touche d'abord les trois points.", "Choisis « Sur l'écran d'accueil ».", "Laisse « Ouvrir comme app web » <b>activé</b>, puis touche Ajouter.", "Ouvre l'appli avec cette icône et entre ton code.", "Reviens ici : Plus, puis Notifications."])}</div>`;
+  else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Mets ton téléphone à jour ou ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
+  else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées dans les réglages du téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications.", "Trouve l'appli MRE.", "Active « Autoriser les notifications ».", "Reviens dans l'appli."]) : etapes(["Dans Chrome, touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications.", "Choisis Autoriser et reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
+  else h = `<div class="carte"><b>Reçois un avis même quand l'appli est fermée.</b><p class="aide">Messages, échanges de quarts, congés et disponibilités à approuver, poinçons à corriger.</p><button class="btn" id="b-notif" onclick="activerNotif()">Activer les notifications</button></div>`;
+  z.innerHTML = h;
+}
 
 // ---- démarrage ----
 if (POSTE) demarrerPoste();
