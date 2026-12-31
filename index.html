@@ -9,7 +9,6 @@
 <title>Mont Royal Express</title>
 <link rel="icon" type="image/png" href="icone.png">
 <link rel="apple-touch-icon" href="icone.png">
-<link rel="manifest" href="manifest.json">
 <style>
 :root{--fond:#f4f2ec;--carte:#fff;--creux:#efece4;--ligne:#e2ded3;--encre:#1b211d;--gris:#5f665f;--vert:#1f3b2d;--action:#24694a;--sur-action:#fff;--doux:#dcece2;--rouge:#a8322b;--rouge-doux:#f7e2df;--jaune:#fbeec4;--jaune-encre:#5b4300;--cuisine:#b4541f;--service:#24694a;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--fond:#111613;--carte:#1b221e;--creux:#27302a;--ligne:#333d36;--encre:#eef1ec;--gris:#a8b2aa;--vert:#a9d8be;--action:#7cc7a0;--sur-action:#0d1f16;--doux:#23392d;--rouge:#f0948b;--rouge-doux:#40221f;--jaune:#3d3314;--jaune-encre:#f5dc92;--cuisine:#eda274;--service:#7cc7a0;color-scheme:dark}}
@@ -54,6 +53,7 @@ input.code{font-size:30px;letter-spacing:12px;text-align:center;margin-bottom:12
 .heros .petit{opacity:.85;font-size:16px;margin:0}
 .heros .grand{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px;font-variant-numeric:tabular-nums}
 #b-poincon{width:100%;border:0;border-radius:16px;min-height:68px;font-size:21px;font-weight:700;margin-top:16px;background:#f6d77a;color:#2a2205}
+.jaune{width:100%;border:0;border-radius:16px;min-height:64px;font-size:20px;font-weight:700;background:#f6d77a;color:#2a2205;margin-bottom:12px}.jaune[disabled]{opacity:.6}
 #b-poincon.sortir{background:#fff;color:#8d241e}
 #b-poincon[disabled]{opacity:.6}
 .heros .msg{color:var(--encre)}
@@ -192,6 +192,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <section id="v-accueil" class="cache">
 <!-- ACCUEIL -->
 <div class="page" id="t-accueil">
+  <div id="ac-notif"></div>
   <div class="heros">
     <p class="petit" id="h-petit">Bonjour</p><p class="grand" id="h-grand">…</p><p class="petit" id="etat"></p>
     <button id="b-poincon" onclick="toucherPoincon()">Commencer mon quart</button>
@@ -279,7 +280,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-c";
+const VERSION = "2026-12-31-d";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 async function verifierVersion() {
   try {
@@ -946,6 +947,7 @@ async function accueil() {
   voir("v-accueil"); aller("accueil"); dessinerAccueil(); dessinerHoraire();
   rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
+  if (EST_IPHONE && !EN_APPLI && !notifOuvertes()) poserManifeste("manifest.json");
   if (gerant) { chargerGerance(); chargerHoraireG(); }
   if (notifVoulue) { const o = notifVoulue; notifVoulue = null; allerNotif(o); }
 }
@@ -1113,7 +1115,7 @@ function dessinerAccueil() {
   const alerte = (titre, sous, geste) => `<button class="rangee afaire" onclick="${geste}"><span class="txt"><b>${titre}</b><small class="plie">${sous}</small></span>${svg("fl", "fl")}</button>`;
   an.filter((a) => a.importante && !a.lu).forEach((a) => h += alerte("À lire : " + echapper(a.titre), "Annonce de la gérance", "ouvrir('p-annonces')"));
   if (aApprouver) h += alerte(aApprouver > 1 ? `${aApprouver} demandes à approuver` : "Une demande à approuver", "L'équipe attend ta réponse", "aller('gerance');vueGerance('app')");
-  if (notifOuvertes() && !POSTE && !notifActives() && (PEUT_NOTIFIER || EST_IPHONE)) h += alerte("Installe les notifications", "Pour être averti même quand l'appli est fermée", "ouvrir('p-notif')").replace(" afaire", "");
+  dessinerAppelNotif();
   const pn = pourboiresNeufs(); if (pn) h += `<button class="rangee" onclick="aller('paie');vuePaie('pourb')"><span class="txt"><b>Tes pourboires sont versés : ${argent(pn.ma_part_cents)}</b><small class="plie">Semaine du ${jourCourt(pn.debut)} au ${jourCourt(pn.fin)}</small></span>${svg("fl", "fl")}</button>`;
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
@@ -1313,7 +1315,7 @@ let notifVoulue = null; try { notifVoulue = new URLSearchParams(location.search)
 function allerNotif(o) {
   if (!moi || !code) { notifVoulue = o; return; }
   if (feuilleOuverte()) $("feuille").close();
-  if (o === "installer") { if (gerant && !notifActives()) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
+  if (o === "installer") { if (gerant && EST_IPHONE && !EN_APPLI) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
   if (o === "gerance" && gerant) { aller("gerance"); vueGerance("app"); chargerGerance(); }
   else if (o === "messages") { aller("messages"); chargerMessages(true); chargerEquipe(true); }
   else if (o === "annonces") { aller("accueil"); ouvrir("p-annonces"); }
@@ -1321,7 +1323,7 @@ function allerNotif(o) {
 }
 const octets = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
 async function activerNotif() {
-  const b = $("b-notif"); if (b) { b.disabled = true; b.textContent = "Un instant…"; }
+  document.querySelectorAll("[data-notif]").forEach((b) => { b.disabled = true; b.textContent = "Un instant…"; });
   try {
     const p = await Notification.requestPermission(); if (p !== "granted") throw new Error(p === "denied" ? "Le téléphone a refusé les notifications pour l'appli." : "Rien n'a été activé.");
     const r = await navigator.serviceWorker.ready, { cle } = await api({ action: "cle" , _f: "push" });
@@ -1329,8 +1331,8 @@ async function activerNotif() {
     if (s) { const k = s.options && s.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); if (k && k !== cle) { await s.unsubscribe(); s = null; } }
     s = s || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
     await api({ action: "abonner", _f: "push", employe_id: moi.employe_id, code, abonnement: s.toJSON(), appareil: EST_IPHONE ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Ordinateur" });
-    abonnement = s; garder("mre_notif", moi.employe_id); dessinerNotif(); dessinerAccueil(); essaiNotif();
-  } catch (e) { dessinerNotif(); message("notif-msg", e.message || "Ça n'a pas marché. Réessaie."); }
+    abonnement = s; garder("mre_notif", moi.employe_id); dessinerNotif(); dessinerAccueil(); toast("C'est activé. Un avis d'essai arrive.", true); essaiNotif();
+  } catch (e) { const t = e.message || "Ça n'a pas marché. Réessaie."; $("ac-notif").innerHTML = ""; dessinerNotif(); dessinerAccueil(); message("notif-msg", t); toast(t); }
 }
 async function essaiNotif() { try { await api({ action: "essai", _f: "push", employe_id: moi.employe_id, code }); message("notif-msg", "Essai envoyé. Il arrive dans quelques secondes.", true); } catch (e) { message("notif-msg", e.message); } }
 async function arreterNotif(silence) {
@@ -1339,10 +1341,22 @@ async function arreterNotif(silence) {
 }
 // Installation : sur iPhone, l'icône est obligatoire (règle d'Apple). Le bouton ouvre la feuille de partage ; l'icône s'ouvre ensuite déjà au nom de la personne.
 let passage = null, passageLe = 0;
+function poserManifeste(href) { document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove()); const l = document.createElement("link"); l.rel = "manifest"; if (/^https/.test(href)) l.crossOrigin = "anonymous"; l.href = href; document.head.append(l); }
+if (!(EST_IPHONE && !EN_APPLI)) poserManifeste("manifest.json");
 async function preparerPassage() {
   if (passage && Date.now() - passageLe < 1200000) return;
   try { const { jeton } = await api({ action: "passage", _f: "push", employe_id: moi.employe_id, code }); passage = jeton; passageLe = Date.now();
-    document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove()); const l = document.createElement("link"); l.rel = "manifest"; l.crossOrigin = "anonymous"; l.href = API + "-push?i=" + jeton; document.head.append(l); } catch (e) {}
+    poserManifeste(API + "-push?i=" + jeton); } catch (e) { poserManifeste("manifest.json"); }
+}
+// Le bouton jaune, tout en haut de l'Accueil, tant que rien n'est activé.
+function dessinerAppelNotif() {
+  const z = $("ac-notif"); if (!z) return; let h = "";
+  if (moi && notifOuvertes() && !POSTE && !notifActives()) {
+    if (EST_IPHONE && !EN_APPLI) h = `<button class="jaune" onclick="ouvrir('p-notif')">Installer l'appli</button>`;
+    else if (PEUT_NOTIFIER && Notification.permission !== "denied") h = `<button class="jaune" data-notif onclick="activerNotif()">Activer les notifications</button>`;
+    else if (PEUT_NOTIFIER) h = `<button class="jaune" onclick="ouvrir('p-notif')">Débloquer les notifications</button>`;
+  }
+  if (z.innerHTML !== h) z.innerHTML = h;
 }
 function dessinerNotif() {
   const z = $("notif-corps"); if (!z) return; const etapes = (l) => `<ol class="etapes">${l.map((x) => `<li>${x}</li>`).join("")}</ol>`; let h;
@@ -1353,7 +1367,7 @@ function dessinerNotif() {
       <div class="fleche" aria-hidden="true">↓</div>`; }
   else if (!PEUT_NOTIFIER) h = `<div class="carte">Ce navigateur ne permet pas les notifications. Ouvre l'appli dans ${EST_IPHONE ? "Safari" : "Chrome"}.</div>`;
   else if (Notification.permission === "denied") h = `<div class="carte"><b>Les notifications sont bloquées sur ce téléphone.</b>${EST_IPHONE ? etapes(["Ouvre Réglages, puis Notifications, puis MRE.", "Active « Autoriser les notifications ».", "Reviens ici."]) : etapes(["Touche l'icône à gauche de l'adresse.", "Touche Autorisations, puis Notifications, puis Autoriser.", "Reviens ici."])}<button class="btn gris" onclick="dessinerNotif()">C'est fait</button></div>`;
-  else h = `<div class="carte"><h2 style="margin-top:0">Une dernière touche</h2><p>Pour être averti même quand l'appli est fermée.</p><button class="btn" id="b-notif" onclick="activerNotif()">Activer les notifications</button></div>`;
+  else h = `<div class="carte"><h2 style="margin-top:0">Une dernière touche</h2><p>Pour être averti même quand l'appli est fermée.</p><button class="jaune" style="margin:0" data-notif onclick="activerNotif()">Activer les notifications</button></div>`;
   z.innerHTML = h;
 }
 // Première ouverture de l'icône : la personne est déjà connue, l'écran d'activation s'affiche tout seul.
