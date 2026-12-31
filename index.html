@@ -115,6 +115,7 @@ body:has(.fil:not(.cache)) main{padding-bottom:0}
 .pas{list-style:none;counter-reset:p;margin:0;padding:0}.pas li{counter-increment:p;display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--ligne)}.pas li:first-child{border:0}.pas li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--action);color:var(--carte);display:grid;place-items:center;font-weight:650;font-size:16px}.pas li>span{flex:1}.pas small{display:block;color:var(--gris);font-size:15px}
 .ico{width:30px;height:30px;flex:none;fill:currentColor}
 .fleche{text-align:right;padding-right:22px;font-size:40px;line-height:1;color:var(--action);font-weight:700;animation:saut 1.2s ease-in-out infinite}@keyframes saut{50%{transform:translateY(10px)}}@media (prefers-reduced-motion:reduce){.fleche{animation:none}}
+.co{background:var(--carte);border-radius:18px;padding:16px;margin-bottom:12px}.co h3{margin:0;font-size:19px}.co p{margin:2px 0 10px}.co-l{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ligne);font-variant-numeric:tabular-nums}.co-l b{font-weight:500;text-align:right}.co-l.fort b{font-weight:700}.co-l span{color:var(--gris)}.co .co-r{margin:4px 0 10px;padding-top:10px;border-top:1px solid var(--ligne)}
 /* paie */
 .rangee.haut{align-items:flex-start}.rangee.haut .date{padding-top:2px}
 .detail{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gris);margin-top:3px}.txt b+small+.detail{margin-top:10px;padding-top:9px;border-top:1px solid var(--ligne)}.detail.tot{color:var(--encre);font-weight:650}
@@ -231,7 +232,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <!-- GÉRANCE -->
 <div class="page cache" id="t-gerance">
   <div class="onglets"><button id="og-app" class="actif" onclick="vueGerance('app')">À approuver</button><button id="og-hor" onclick="vueGerance('hor')">Horaire</button><button id="og-dis" onclick="vueGerance('dis')">Équipe</button></div>
-  <div id="c-gerance"><div id="gv-app"><div id="g-demandes"></div><div id="g-msg"></div><h2>Congés à venir</h2><div id="g-conges"></div><button class="btn gris" onclick="ouvrir('p-annonces');formAnnonce(true)">Publier une annonce</button></div>
+  <div id="c-gerance"><div id="gv-app"><div id="g-corr"></div><div id="g-demandes"></div><div id="g-msg"></div><h2>Congés à venir</h2><div id="g-conges"></div><button class="btn gris" onclick="ouvrir('p-annonces');formAnnonce(true)">Publier une annonce</button></div>
     <div id="gv-dis" class="cache"><h2>Disponibilités de l'équipe</h2><div class="carte" id="g-grille" style="overflow-x:auto"></div></div></div>
   <div id="gv-hor" class="cache"><div id="c-horaire-g" class="carte">
     <div class="nav-sem"><button class="rond" onclick="semaineG(-7)" aria-label="Semaine d'avant"><svg><use href="#i-retour"/></svg></button><span id="hg-titre"></span><button class="rond" onclick="semaineG(7)" aria-label="Semaine suivante"><svg><use href="#i-fl"/></svg></button></div>
@@ -284,7 +285,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-f";
+const VERSION = "2026-12-31-g";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -572,7 +573,7 @@ async function chargerGerance() {
   $("c-gerance").style.display = "";
   const ea = d.echanges_en_attente || [], eo = d.echanges_offerts || [];
   const n = d.dispos_en_attente.length + d.conges_en_attente.length + ea.length;
-  aApprouver = n; dessinerAccueil();
+  nGerance = n; compterGerance();
   const plage = (c) => `${dateCourte(c.debut)}${c.fin !== c.debut ? " au " + dateCourte(c.fin) : ""}${c.de ? ", " + hmTexte(c.de) + " à " + hmTexte(c.a) : ""}`;
   const boutons = (genre, idD) => `<input type="text" id="gn-${genre}-${idD}" maxlength="300" placeholder="Note à l'employé (facultatif)" style="margin-top:8px;font-size:14px">` +
     `<div><button class="mini" onclick="decider('${genre}',${idD},true)">Approuver</button><button class="mini gris" onclick="decider('${genre}',${idD},false)">Refuser</button></div>`;
@@ -944,7 +945,7 @@ async function accueil() {
   rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
   if (EST_IPHONE && !EN_APPLI && !notifOuvertes()) poserManifeste("manifest.json");
-  if (gerant) { chargerGerance(); chargerHoraireG(); }
+  if (gerant) { chargerGerance(); chargerCorrections(); chargerHoraireG(); }
   if (notifVoulue) { const o = notifVoulue; notifVoulue = null; allerNotif(o); }
 }
 async function rafraichirEtat() {
@@ -1313,6 +1314,9 @@ function allerNotif(o) {
   if (feuilleOuverte()) $("feuille").close();
   if (o === "installer") { if (gerant && EST_IPHONE && !EN_APPLI) { aller("plus"); ouvrir("p-notif"); } else aller("accueil"); return; }
   if (o === "gerance" && gerant) { aller("gerance"); vueGerance("app"); chargerGerance(); }
+  else if (/^conv:\d+$/.test(o)) { aller("messages"); ouvrirConv(Number(o.slice(5))); }
+  else if (o === "fil") { aller("messages"); ouvrir("p-gerance-fil"); chargerMessages(); }
+  else if (o === "corrections" && gerant) { aller("gerance"); vueGerance("app"); chargerCorrections(); }
   else if (o === "messages") { aller("messages"); chargerMessages(true); chargerEquipe(true); }
   else if (o === "annonces") { aller("accueil"); ouvrir("p-annonces"); }
   else { aller("accueil"); chargerMessages(true); }
@@ -1385,6 +1389,32 @@ async function verifierVersion() {
     sessionStorage.setItem("mre_maj", v);
     location.replace(location.pathname + "?" + (POSTE ? "poste=1&" : "") + "maj=" + encodeURIComponent(v));
   } catch (e) {}
+}
+
+// ---- corrections de poinçon et codes oubliés : la gérance tranche dans l'appli ----
+const CORRECTIONS = false;   // en ligne seulement quand Alexandre l'aura approuvé
+let corrections = [], nGerance = 0;
+function compterGerance() { aApprouver = nGerance + corrections.length; const gd = $("g-demandes"); if (gd) gd.classList.toggle("cache", corrections.length > 0 && gd.textContent.trim() === "Rien à approuver."); dessinerAccueil(); }
+async function chargerCorrections() {
+  if (!CORRECTIONS || !gerant) return;
+  try { corrections = (await api({ action: "corrections", _f: "corrections", employe_id: moi.employe_id, code })).corrections || []; dessinerCorrections(); compterGerance(); } catch (e) {}
+}
+function dessinerCorrections() {
+  const lg = (a, v, fort) => `<div class="co-l${fort ? " fort" : ""}"><span>${a}</span><b>${v}</b></div>`;
+  $("g-corr").innerHTML = corrections.map((c, i) => c.genre === "code"
+    ? `<div class="co"><h3>${echapper(c.qui)} a oublié son code</h3><p>Son code sera effacé. À sa prochaine ouverture, l'appli lui en fera choisir un nouveau.</p><div class="rang"><button class="btn gris" onclick="trancher(${i},false)">Refuser</button><button class="btn" onclick="trancher(${i},true)">Remettre à zéro</button></div></div>`
+    : `<div class="co"><h3>Poinçon à corriger : ${echapper(c.qui)}</h3><p class="maj">${grandJour(c.jour)}</p>${lg("Inscrit", c.avant)}${lg("Demandé", c.demande, true)}${c.horaire ? lg("Horaire prévu", c.horaire) : ""}${lg("Heures payées", `${hmin(c.heures_avant)} → ${hmin(c.heures_apres)}`)}${c.raison ? `<p class="co-r">« ${echapper(c.raison)} »</p>` : ""}${c.versee ? `<div class="msg err">Les pourboires de cette semaine sont déjà versés. À régler avec Claude.</div>` : `<div class="rang"><button class="btn gris" onclick="trancher(${i},false)">Refuser</button><button class="btn" onclick="trancher(${i},true)">Approuver</button></div>`}</div>`).join("");
+}
+function trancher(i, ok) {
+  const c = corrections[i]; if (!c) return;
+  if (ok) return envoyerTranche(i, true);
+  feuille(`<h2>Refuser la demande ?</h2><p class="aide">${echapper(c.qui)} sera avisé. Tu peux dire pourquoi.</p><textarea id="co-note" rows="3" placeholder="Raison (facultatif)"></textarea><button class="btn rouge" onclick="envoyerTranche(${i},false)">Refuser</button><button class="btn gris" onclick="fermerFeuille()">Annuler</button>`);
+}
+async function envoyerTranche(i, ok) {
+  const c = corrections[i], note = ($("co-note") || {}).value || ""; if (feuilleOuverte()) fermerFeuille();
+  document.querySelectorAll("#g-corr button").forEach((b) => b.disabled = true);
+  try { const { message: m } = await api({ action: "trancher", _f: "corrections", employe_id: moi.employe_id, code, genre: c.genre, id: c.id, ok, note }); toast(m, true); } catch (e) { toast(e.message); }
+  await chargerCorrections();
 }
 
 // ---- démarrage ----
