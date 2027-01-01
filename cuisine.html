@@ -86,6 +86,9 @@ function reveiller() { if (!son) return Promise.resolve(); try { AC ??= new Audi
 function boutons() { document.querySelectorAll(".cl").forEach((b) => { b.textContent = !son ? "Cloche coupée" : pret() ? "Cloche" : "Activer la cloche"; b.classList.toggle("non", !son ? !!POSTE : !pret()); b.setAttribute("aria-pressed", String(!!son)); }); }
 function ecouter() { const n = new Set(Object.keys(ECRANS).filter((e) => vue === "tous" || vue === e).flatMap((e) => surEcran(e).flatMap((x) => x.bs.map((b) => e + "|" + b.c + (b.annulee ? "x" : ""))))), c = source + jour + vue; if (connus && connus.c === c) { let neuf = false; n.forEach((k) => { if (!connus.s.has(k)) { connus.s.add(k); neuf = true; } }); if (neuf && son) sonner(); } else connus = { c, s: n }; }
 document.addEventListener("pointerdown", () => { if (son && !pret()) { reveiller.t = Date.now(); reveiller(); } });
+// Tablette fixe : l'écran ne doit jamais s'endormir.
+let eveil = null; async function veiller() { if (!POSTE || document.hidden || (eveil && !eveil.released)) return; try { eveil = await navigator.wakeLock.request("screen"); } catch (e) { eveil = null; } }
+if (POSTE) { veiller(); setInterval(veiller, 10000); document.addEventListener("pointerdown", veiller); document.addEventListener("visibilitychange", veiller); }
 const ferme = (b, e) => { const x = (mode === "resto" ? b.resto : moi.f[b.c] || {})[e]; return x != null && x <= T ? x : null; };
 function surEcran(e, attente = false) {
   const l = []; for (const b of billets) { if (b.recu > T) continue; let d = null;
