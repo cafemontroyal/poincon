@@ -153,6 +153,7 @@ body:has(.fil:not(.cache)) main{padding-bottom:0}
 .prop .bilan{margin:10px 0 0;font-size:16px}.avert{background:var(--jaune);color:var(--jaune-encre);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}.avert div+div{margin-top:6px}
 .pas-h{display:flex;align-items:center;gap:8px;margin-top:10px}.pas-h>span{flex:1}.pas-h button{border:0;background:var(--creux);width:46px;height:46px;border-radius:50%;font-size:22px;flex:none}.pas-h input{width:150px;text-align:center;font-weight:650;padding:8px}
 .pers.geste{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--ligne);background:none;min-height:52px}.pers.geste:first-of-type{border-top:0}.pers.geste em{font-style:normal;color:var(--action);font-weight:600;font-size:15px}
+.etat-p{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--ligne);background:none;padding:12px 0;min-height:56px}.etat-p:first-child{border-top:0}.etat-p i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--ligne)}.etat-p.la i{background:#2f9a62}.etat-p.manque i{background:var(--rouge)}.etat-p.attendu i{background:none;border:2px solid var(--gris)}.etat-p span{flex:1;min-width:0}.etat-p b{display:block}.etat-p small{display:block;font-size:15px;color:var(--gris)}.etat-p.la b+small{color:var(--action);font-weight:650}.etat-p.manque b+small{color:var(--rouge);font-weight:650}
 .hform{background:var(--creux);border-radius:14px;padding:14px;margin:8px 0}
 .grille{width:100%;border-collapse:collapse;font-size:14px}.grille th,.grille td{border:1px solid var(--ligne);padding:6px 4px;text-align:center}
 .grille td.non{background:var(--rouge-doux)}.grille td.oui{background:var(--doux)}.grille td.pl{background:var(--jaune);color:var(--jaune-encre)}
@@ -292,7 +293,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2027-01-01-b";
+const VERSION = "2027-01-01-c";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -531,7 +532,7 @@ async function trancherProposition(id, ok, btn) {
     const r = await api({ action: "g_trancher_proposition", employe_id: moi.employe_id, code, id, ok });
     const p = propositions.find((x) => x.id === id); if (p) { p.statut = r.statut; p.resultat = r.message; afficherMessages(); }
     if (feuilleOuverte()) fermerFeuille(); toast(r.message, true);
-    if (ok) { chargerHoraire(debutSemaine); chargerHoraire(); chargerHoraireG(); chargerEchanges(); }
+    if (ok) { chargerHoraire(debutSemaine); chargerHoraire(); chargerHoraireG(); chargerEchanges(); chargerEnCeMoment(); }
   } catch (e) { toast(e.message); z.querySelectorAll("button").forEach((b) => b.disabled = false); }
 }
 // Carte sous la réponse d'Émery
@@ -592,6 +593,34 @@ async function voirChangement(btn, retirer) {
     propF = (await api({ action: "g_proposer", employe_id: moi.employe_id, code, changements: [c] })).proposition; if (!feuilleOuverte()) return;
     feuille(`<h2>Confirmer le changement</h2><div style="margin-top:12px" class="prop close">${corpsProposition(propF.detail)}</div><div><button class="btn" onclick="trancherProposition(${Number(propF.id)},true,this)">${texteConfirmer(propF.detail)}</button><button class="btn gris" onclick="dessinerFeuilleQuart()">Revenir</button></div>`);
   } catch (e) { message("fq-msg", e.message); btn.disabled = false; }
+}
+// « En ce moment », pour la gérance seulement : les poinçons réels, comparés à l'horaire du jour.
+let enCeMoment = null, minuterieMoment = null;
+async function chargerEnCeMoment() {
+  clearTimeout(minuterieMoment); if (!gerant || !moi || !code) return; const qui = moi.employe_id;
+  if (!document.hidden) { try { const d = await api({ action: "g_en_ce_moment", employe_id: qui, code }); if (!gerant || !moi || moi.employe_id !== qui) return; enCeMoment = d; dessinerAccueil(); } catch (e) {} }
+  minuterieMoment = setTimeout(chargerEnCeMoment, 60000);
+}
+function etatPersonne(p, t) {
+  const Q = p.quarts, P = p.poincons, ouvert = P.find((x) => !x.sortie), dernier = P[P.length - 1];
+  const debut = Q.length ? Q[0].debut : null, fin = Q.length ? Q[Q.length - 1].fin : null, prevu = Q.length ? `prévu de ${hc(debut)} à ${hc(fin)}` : "pas à l'horaire aujourd'hui";
+  const role = (x) => x && x.role ? NOM_SECTEUR[secteur(x.role)] : "", ms = (x) => +new Date(x);
+  if (ouvert) { const hier = ymd(new Date(ouvert.entree)) !== auj(), m = Math.max(0, Math.floor((t - ms(ouvert.entree)) / 60000));
+    return { o: 0, c: "la", e: hier ? `Poinçon ouvert depuis ${jourCourt(ymd(new Date(ouvert.entree)))}` : `En service depuis ${hc(ouvert.entree)} (${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")})`, d: [role(ouvert), prevu, fin && t - ms(fin) > 900000 ? "devait avoir fini" : ""] }; }
+  const suite = Q.find((q) => ms(q.fin) > t && (!dernier || ms(q.fin) - ms(dernier.sortie) > 1800000));
+  const faits = P.map((x) => `${hc(x.entree)} à ${hc(x.sortie)}`).join(" et ");
+  if (suite && ms(suite.debut) > t) return { o: 2, c: "attendu", e: `Attendu à ${hc(suite.debut)}`, d: [role(suite), faits ? `a fait ${faits}` : `jusqu'à ${hc(fin)}`] };
+  if (suite && !dernier) { const m = Math.floor((t - ms(suite.debut)) / 60000); return { o: m >= 5 ? 1 : 2, c: m >= 5 ? "manque" : "attendu", e: m >= 5 ? "N'a pas poinçonné son arrivée" : `Attendu à ${hc(debut)}`, d: [role(Q[0]), prevu] }; }
+  if (dernier) return { o: 3, c: "", e: `A fini : ${faits}`, d: [role(dernier), prevu] };
+  return { o: 1, c: "manque", e: "Aucun poinçon aujourd'hui", d: [role(Q[0]), prevu] };
+}
+function htmlEnCeMoment() {
+  if (!enCeMoment || enCeMoment.jour !== auj()) return `<h2>Qui travaille en ce moment</h2><div class="carte">Chargement…</div>`;
+  const t = Date.now(), l = enCeMoment.personnes.map((p) => ({ p, ...etatPersonne(p, t) })).sort((a, b) => a.o - b.o || a.p.qui.localeCompare(b.p.qui)), n = l.filter((x) => x.c === "la").length;
+  return `<h2 style="display:flex;justify-content:space-between;gap:8px">Qui travaille en ce moment<span class="r" style="font-size:15px">à ${hc(enCeMoment.maintenant)}</span></h2><div class="poste">` +
+    (n ? "" : `<div class="etat-p"><span><b>Personne n'est en service</b></span></div>`) +
+    l.map((x) => `<button class="etat-p ${x.c}" onclick="jourChoisi=auj();debutSemaine=dimanche(jourChoisi);aller('horaire');vueHoraire('tous')"><i aria-hidden="true"></i><span><b>${echapper(x.p.qui)}</b><small>${echapper(x.e)}</small><small>${x.d.filter(Boolean).map(echapper).join(", ")}</small></span></button>`).join("") +
+    (l.length ? "" : `<div class="etat-p"><span><small>Personne n'est à l'horaire aujourd'hui.</small></span></div>`) + `</div>`;
 }
 // La journée, vue par la gérance : chaque quart se touche pour le changer.
 function journeeGerance(cle, ajouter) {
@@ -1040,14 +1069,14 @@ function dessinerPlus() {
 
 // ---- démarrage de l'employé : tout se charge en parallèle, l'horaire gardé s'affiche tout de suite ----
 async function accueil() {
-  gerant = false; propositions = []; quartF = propF = null; adapterFil(); aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null; pourboires = null; iPourb = 0;
+  gerant = false; enCeMoment = null; clearTimeout(minuterieMoment); propositions = []; quartF = propF = null; adapterFil(); aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null; pourboires = null; iPourb = 0;
   const g = !POSTE && lire("mre_horaire"); if (g && g.id === moi.employe_id) g.quarts.forEach((q) => quartsVus.set(q.quart_id, q));
   debutSemaine = dimanche(auj()); jourChoisi = auj(); vueHoraire("mien"); message("poincon-msg", ""); $("guide-position").innerHTML = "";
   voir("v-accueil"); aller("accueil"); dessinerAccueil(); dessinerHoraire();
   rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
   if (EST_IPHONE && !EN_APPLI && !notifOuvertes()) poserManifeste("manifest.json");
-  if (gerant) { adapterFil(); vueHoraire("tous"); dessinerAccueil(); dessinerConvs(); chargerPropositions(); chargerGerance(); chargerCorrections(); chargerRecos(); chargerHoraireG(); }
+  if (gerant) { chargerEnCeMoment(); adapterFil(); vueHoraire("tous"); dessinerAccueil(); dessinerConvs(); chargerPropositions(); chargerGerance(); chargerCorrections(); chargerRecos(); chargerHoraireG(); }
   if (notifVoulue) { const o = notifVoulue; notifVoulue = null; allerNotif(o); }
 }
 async function rafraichirEtat() {
@@ -1219,7 +1248,7 @@ function dessinerAccueil() {
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
   const a = auj(), eq = duJour(a);
-  $("ac-equipe").innerHTML = eq.length ? `<h2>À l'horaire aujourd'hui</h2>` + (gerant ? journeeGerance(a) : equipeDuJour(a)) : "";
+  $("ac-equipe").innerHTML = gerant ? htmlEnCeMoment() : eq.length ? `<h2>À l'horaire aujourd'hui</h2>` + equipeDuJour(a) : "";
   const js = mesJoursAVenir().filter((c) => c !== a).slice(0, 3);
   $("ac-quarts").innerHTML = js.length ? `<h2>Mes prochains quarts</h2>${js.map(rangeeQuart).join("")}<button class="lien" onclick="aller('horaire')">Voir tout mon horaire</button>` : "";
   const d = an.filter((x) => !(x.importante && !x.lu))[0];
@@ -1413,7 +1442,7 @@ let cachee = 0;
 document.addEventListener("visibilitychange", async () => {
   if (document.hidden) { cachee = Date.now(); return; }
   if (!moi || !code || Date.now() - cachee < 60000) return;
-  rafraichirEtat(); chargerHoraire(); chargerMessages(true); chargerEchanges(); chargerEquipe(true);
+  rafraichirEtat(); chargerHoraire(); chargerMessages(true); chargerEchanges(); chargerEquipe(true); chargerEnCeMoment();
   if (!feuilleOuverte() && ![...document.querySelectorAll("textarea,input[type=text]")].some((x) => x.offsetParent && x.value)) {
     verifierVersion();
   }
