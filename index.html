@@ -148,6 +148,11 @@ body:has(.fil:not(.cache)) main{padding-bottom:0}
 .hq.brouillon{background:none;border:1.5px dashed var(--gris)}
 .hq>div>span:last-child{white-space:nowrap}
 .conf,.alerte{font-size:15px;color:var(--rouge);margin-top:4px}
+.prop{background:var(--carte);border:2px solid var(--action);border-radius:18px;padding:16px;margin:0 0 12px}.prop.close{border-color:var(--ligne)}.prop h3{margin:0 0 8px;font-size:18px}.prop h3::first-letter{text-transform:uppercase}.prop h3:not(:first-child){margin-top:14px}
+.av-ap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.av-ap>div{background:var(--creux);border-radius:12px;padding:10px 12px}.av-ap>div+div{background:var(--doux)}.av-ap small{display:block;font-size:14px;color:var(--gris)}.av-ap b{display:block;font-variant-numeric:tabular-nums}
+.prop .bilan{margin:10px 0 0;font-size:16px}.avert{background:var(--jaune);color:var(--jaune-encre);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}.avert div+div{margin-top:6px}
+.pas-h{display:flex;align-items:center;gap:8px;margin-top:10px}.pas-h>span{flex:1}.pas-h button{border:0;background:var(--creux);width:46px;height:46px;border-radius:50%;font-size:22px;flex:none}.pas-h input{width:150px;text-align:center;font-weight:650;padding:8px}
+.pers.geste{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--ligne);background:none;min-height:52px}.pers.geste:first-of-type{border-top:0}.pers.geste em{font-style:normal;color:var(--action);font-weight:600;font-size:15px}
 .hform{background:var(--creux);border-radius:14px;padding:14px;margin:8px 0}
 .grille{width:100%;border-collapse:collapse;font-size:14px}.grille th,.grille td{border:1px solid var(--ligne);padding:6px 4px;text-align:center}
 .grille td.non{background:var(--rouge-doux)}.grille td.oui{background:var(--doux)}.grille td.pl{background:var(--jaune);color:var(--jaune-encre)}
@@ -240,13 +245,13 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
     <div class="nav-sem"><button class="rond" onclick="semaineG(-7)" aria-label="Semaine d'avant"><svg><use href="#i-retour"/></svg></button><span id="hg-titre"></span><button class="rond" onclick="semaineG(7)" aria-label="Semaine suivante"><svg><use href="#i-fl"/></svg></button></div>
     <div id="hg-jours">Chargement…</div><div id="hg-totaux"></div>
     <div class="rang"><button class="btn gris" onclick="copierSemaine()">Copier la semaine d'avant</button><button class="btn" id="hg-publier" onclick="publierSemaine()">Publier</button></div><div id="hg-msg"></div>
-    <p class="aide">En pointillé : brouillons, invisibles pour l'équipe avant « Publier ». À la publication, chaque employé touché reçoit un texto.</p></div></div>
+    <p class="aide">En pointillé : brouillons, invisibles pour l'équipe avant « Publier ». À la publication, chaque employé touché reçoit un texto. Un quart déjà publié change seulement quand tu confirmes.</p></div></div>
 </div>
 <!-- PLUS -->
 <div class="page cache" id="t-plus"><div id="plus-liste"></div></div>
 <!-- SOUS-PAGES -->
 <div class="page fil cache" id="p-gerance-fil" data-titre="Émery et la gérance">
-  <p class="aide">Émery, l'IA de MRE, te répond tout de suite. Alexandre voit tout.</p>
+  <p class="aide" id="m-aide"></p>
   <button class="lien cache" id="m-plus" onclick="filComplet=true;afficherMessages()">Voir les messages plus anciens</button><div id="m-fil"></div><div id="m-msg"></div>
   <div class="saisie"><textarea id="m-texte" rows="1" maxlength="1000" placeholder="Écris ton message" aria-label="Ton message"></textarea><button id="m-envoyer" onclick="envoyerMessage()" aria-label="Envoyer"><svg><use href="#i-envoi"/></svg></button></div></div>
 <div class="page fil cache" id="p-conv" data-titre="Discussion"><div id="e-propos"></div><div id="e-messages"></div>
@@ -287,7 +292,7 @@ details{border-top:1px solid var(--ligne);padding:4px 0}details:first-of-type{bo
 <script>
 const API = "https://qjojbtzhihluxtcnkubo.supabase.co/functions/v1/travail";
 const FUSEAU = "America/Toronto";
-const VERSION = "2026-12-31-l";
+const VERSION = "2027-01-01-a";
 // Mise à jour automatique : si une version plus récente est en ligne, la page se recharge toute seule (jamais pendant qu'on est entré).
 
 setInterval(verifierVersion, 120000); setTimeout(verifierVersion, 1500);
@@ -427,12 +432,13 @@ function afficherHoraireG() {
       (ventes ? ` · ventes ${dj.ventes_reelles ? "réelles" : "habituelles"} ${dollarsC(ventes)} → <b style="color:${pct > 35 ? "var(--rouge)" : "var(--ok)"}">${pct} %</b>` : "") +
       (dj.ventes_an_dernier ? ` · an dernier ${dollarsC(dj.ventes_an_dernier)}` : "") + `</div>` : "";
     html += `<div class="hjour"><h3><span>${j.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" })}</span>` +
-      `<button class="lien" style="padding:0" onclick="ouvrirFormQuart('${cle}')">+ Ajouter</button></h3>` +
+      `<button class="lien" style="padding:0" onclick="${h.quarts.some((q) => q.publie) ? `feuilleQuart('${cle}')` : `ouvrirFormQuart('${cle}')`}">+ Ajouter</button></h3>` +
       ligneVentes + (alertes.length ? `<div class="alerte">⚠️ ${alertes.join(", ")}</div>` : "") +
       (conges.length ? `<div class="aide" style="margin:0 0 6px">En congé : ${conges.map(echapper).join(", ")}</div>` : "") +
       (qs.length ? qs.map((q) => `<div class="hq${q.publie && !q.a_aviser ? "" : " brouillon"}"><div style="display:flex;justify-content:space-between;gap:8px">` +
         `<span><b>${echapper(q.qui)}</b> · ${hmTexte(q.de)} à ${hmTexte(q.a)}</span>` +
-        `<span><a href="#" onclick="ouvrirFormQuart('${cle}', ${q.id});return false">modifier</a> · <a href="#" onclick="retirerQuart(${q.id}, this);return false">retirer</a></span></div>` +
+        (q.publie ? (new Date(q.jour + "T" + q.a + ":00") > new Date() ? `<span><a href="#" onclick="feuilleQuart('${cle}', ${q.id});return false">modifier</a></span></div>` : "</div>")
+          : `<span><a href="#" onclick="ouvrirFormQuart('${cle}', ${q.id});return false">modifier</a> · <a href="#" onclick="retirerQuart(${q.id}, this);return false">retirer</a></span></div>`) +
         `<div class="meta">${echapper(q.role || "")} · ${String(q.heures).replace(".", ",")} h${!q.publie ? " · brouillon" : q.a_aviser ? " · modifié, pas encore publié" : ""}${q.note ? " · " + echapper(q.note) : ""}</div>` +
         ((q.conflits || []).length ? `<div class="conf">⚠️ ${q.conflits.map(echapper).join(" ; ")}</div>` : "") + `</div>`).join("")
         : `<div class="aide" style="margin:0">Aucun quart.</div>`) +
@@ -498,6 +504,108 @@ async function publierSemaine() {
   delete b.dataset.ok;
   try { const { message: m } = await api({ action: "g_publier", employe_id: moi.employe_id, code, debut: semG }); message("hg-msg", m, true); await chargerHoraireG(); chargerHoraire(); }
   catch (e) { message("hg-msg", e.message); }
+}
+// ---- Changer un quart publié : on voit l'avant et l'après, on confirme, puis l'employé est avisé (1er janv. 2027) ----
+let quartF = null, propF = null, propositions = [];
+const minutesDe = (t) => { const [h, m] = String(t || "").split(":").map(Number); return h * 60 + m; };
+const argentE = (c) => (Math.abs(Number(c || 0)) / 100).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00a0$";
+const hp = (t) => echapper(String(t || "").replace(/ h 00$/, " h").replace(/ /g, "\u00a0"));
+const nbh = (x) => String(Math.abs(Number(x))).replace(".", ",") + "\u00a0h";
+function corpsProposition(d) {
+  const un = (q, titre, qui) => q ? `<div><small>${titre}</small>${qui ? `<b>${echapper(q.qui)}</b>` : ""}<b>${hp(q.de)} à ${hp(q.a)}</b><small>${echapper(q.role || "")}, ${nbh(q.heures)}</small></div>` : `<div><small>${titre}</small><b>${titre === "Avant" ? "Aucun quart" : "Retiré"}</b></div>`;
+  const g = (d.gestes || []).map((x) => { const a = x.avant, b = x.apres, q = a || b, autre = a && b && a.employe_id !== b.employe_id;
+    return `<h3>${autre ? "" : echapper(q.qui) + ", "}${echapper(q.jour_texte)}</h3><div class="av-ap">${un(a, "Avant", autre)}${un(b, "Après" + (a && b && a.jour !== b.jour ? ", " + b.jour_texte : ""), autre)}</div>`; }).join("");
+  const c = Number(d.ecart_cents || 0), h = Number(d.ecart_heures || 0);
+  const v = (d.jours || []).filter((j) => j.an_dernier_cents).map((j) => `${(d.jours.length > 1 ? grandJour(j.jour) + " : " : "")}${argentE(j.an_dernier_cents)}`).join(" ; ");
+  return g + `<p class="bilan">${h ? `${nbh(h)} de ${h < 0 ? "moins" : "plus"}` : "Mêmes heures au total"}${c ? `, ${argentE(c)} de ${c < 0 ? "moins" : "plus"} en salaires` : ""}.${v ? `<br><span class="r">Ventes l'an dernier : ${v}</span>` : ""}</p>` +
+    ((d.alertes || []).length ? `<div class="avert">${d.alertes.map((a) => `<div>${echapper(a)}</div>`).join("")}</div>` : "");
+}
+function nomsAvises(d) {
+  const n = new Map(); (d.gestes || []).filter((x) => x.publie).forEach((x) => [x.avant, x.apres].forEach((q) => { if (q && Number(q.employe_id) !== Number(moi.employe_id)) n.set(q.employe_id, q.qui.replace(/ \S+$/, "")); }));
+  return [...n.values()].join(" et ");
+}
+const texteConfirmer = (d) => { const n = nomsAvises(d); return n ? `Confirmer et aviser ${echapper(n)}` : "Confirmer"; };
+async function trancherProposition(id, ok, btn) {
+  const z = btn.parentElement; z.querySelectorAll("button").forEach((b) => b.disabled = true);
+  try {
+    const r = await api({ action: "g_trancher_proposition", employe_id: moi.employe_id, code, id, ok });
+    const p = propositions.find((x) => x.id === id); if (p) { p.statut = r.statut; p.resultat = r.message; afficherMessages(); }
+    if (feuilleOuverte()) fermerFeuille(); toast(r.message, true);
+    if (ok) { chargerHoraire(debutSemaine); chargerHoraire(); chargerHoraireG(); chargerEchanges(); }
+  } catch (e) { toast(e.message); z.querySelectorAll("button").forEach((b) => b.disabled = false); }
+}
+// Carte sous la réponse d'Émery
+function carteProposition(p) {
+  const bas = p.statut === "proposee" ? `<div><button class="btn" onclick="trancherProposition(${p.id},true,this)">${texteConfirmer(p.detail)}</button><button class="btn gris" onclick="trancherProposition(${p.id},false,this)">Non, ne rien changer</button></div><p class="aide">Rien n'est encore changé.</p>`
+    : `<div class="msg ${p.statut === "appliquee" ? "ok" : ""}" style="${p.statut === "appliquee" ? "" : "background:var(--creux)"}">${echapper(p.statut === "perimee" ? "Cette proposition est trop vieille. Redemande-la à Émery." : p.resultat || "")}</div>`;
+  return `<div class="prop${p.statut === "proposee" ? "" : " close"}">${corpsProposition(p.detail)}${bas}</div>`;
+}
+async function chargerPropositions() {
+  if (!gerant || !moi || !code) return; const qui = moi.employe_id;
+  try { const r = await api({ action: "g_propositions", employe_id: qui, code }); if (moi && moi.employe_id === qui) { propositions = r.propositions || []; afficherMessages(); } } catch (e) {}
+}
+// Feuille de changement, à partir de l'horaire
+async function feuilleQuart(cle, idQ) {
+  feuille(`<h2>Un instant…</h2><p class="aide">Je charge l'horaire à jour.</p>`);
+  try {
+    const h = await api({ action: "g_horaire", employe_id: moi.employe_id, code, debut: cle }); if (!feuilleOuverte()) return;
+    const q = idQ ? h.quarts.find((x) => x.id === idQ) : null;
+    if (idQ && !q) throw new Error("Ce quart n'existe plus. L'horaire vient d'être mis à jour.");
+    quartF = { jour: q ? q.jour : cle, q, h, v: null }; dessinerFeuilleQuart();
+  } catch (e) { feuille(`<h2>Impossible d'ouvrir ce quart</h2><div class="msg err">${echapper(e.message)}</div><button class="btn gris" onclick="fermerFeuille()">Fermer</button>`); chargerHoraire(debutSemaine); }
+}
+function dessinerFeuilleQuart() {
+  const { q, h, jour } = quartF, v = quartF.v || { qui: q ? String(q.employe_id) : "", role: q ? String(q.role_id) : "", jour, de: q ? q.de : "08:30", a: q ? q.a : "14:00" };
+  const heureF = (id, titre) => `<div class="pas-h"><span>${titre}</span><button type="button" onclick="bougerHeure('${id}',-15)" aria-label="${titre} : 15 minutes plus tôt">−</button><input id="${id}" type="time" step="300" value="${v[id === "fq-de" ? "de" : "a"]}" aria-label="${titre}"><button type="button" onclick="bougerHeure('${id}',15)" aria-label="${titre} : 15 minutes plus tard">+</button></div>`;
+  feuille(`<h2>${q ? "Changer le quart de " + echapper(q.qui) : "Ajouter un quart"}</h2><p class="aide maj">${grandJour(jour)}${q ? `, ${hmTexte(q.de)} à ${hmTexte(q.a)}, ${echapper(q.role || "")}` : ""}</p>` +
+    heureF("fq-de", "Début") + heureF("fq-a", "Fin") +
+    `<label for="fq-qui">Employé</label><select id="fq-qui" onchange="roleHabituel()">${q ? "" : '<option value="">Choisir</option>'}${h.equipe.map((e) => `<option value="${e.id}"${String(e.id) === v.qui ? " selected" : ""}>${echapper(e.qui)}${dispoCourte(e, v.jour)}</option>`).join("")}</select>` +
+    `<label for="fq-role">Rôle</label><select id="fq-role">${q && !v.role ? '<option value="" selected>Son rôle habituel</option>' : q ? "" : '<option value="">Choisir</option>'}${(h.roles || []).map((r) => `<option value="${r.id}"${String(r.id) === v.role ? " selected" : ""}>${echapper(r.role)}</option>`).join("")}</select>` +
+    `<label for="fq-jour">Jour</label><input id="fq-jour" type="date" value="${v.jour}"><div id="fq-msg"></div>` +
+    `<button class="btn" onclick="voirChangement(this)">Voir le changement</button>${q ? `<button class="btn gris" style="color:var(--rouge)" onclick="voirChangement(this,true)">Retirer ce quart</button>` : ""}<button class="btn gris" onclick="fermerFeuille()">Annuler</button><p class="aide">Rien ne change avant ta confirmation.</p>`);
+}
+function dispoCourte(e, cle) {
+  const x = (e.dispos || []).find((d) => d.jour === cle); if (!x) return ""; if (x.conge) return ", en congé"; if (!x.dispo) return "";
+  return x.dispo.etat === "indispo" ? ", pas disponible" : x.dispo.etat === "plage" ? `, disponible ${hmTexte(x.dispo.de)} à ${hmTexte(x.dispo.a)}` : "";
+}
+function bougerHeure(id, n) { const m = Math.min(1435, Math.max(0, minutesDe($(id).value || "08:30") + n)); $(id).value = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+// Quand on donne le quart à quelqu'un d'autre, son propre niveau de rôle s'applique, sauf si on en choisit un.
+function roleHabituel() {
+  const q = quartF.q; if (!q) return; const s = $("fq-role"), autre = $("fq-qui").value !== String(q.employe_id); let o = s.querySelector('option[value=""]');
+  if (autre) { if (!o) { o = new Option("Son rôle habituel", ""); s.add(o, 0); } s.value = ""; } else { if (o) o.remove(); s.value = String(q.role_id); }
+}
+async function voirChangement(btn, retirer) {
+  const q = quartF.q, v = quartF.v = { qui: $("fq-qui").value, role: $("fq-role").value, jour: $("fq-jour").value, de: $("fq-de").value, a: $("fq-a").value }; let c;
+  if (retirer) c = { geste: "retirer", quart_id: q.id };
+  else if (q) {
+    c = { geste: "modifier", quart_id: q.id };
+    if (v.qui !== String(q.employe_id)) c.employe_id = Number(v.qui);
+    if (v.role && (v.role !== String(q.role_id) || c.employe_id)) c.role_id = Number(v.role);
+    if (v.jour !== q.jour) c.jour = v.jour; if (v.de !== q.de) c.debut = v.de; if (v.a !== q.a) c.fin = v.a;
+    if (Object.keys(c).length === 2) return message("fq-msg", "Change d'abord les heures, la personne, le rôle ou le jour.");
+  } else {
+    if (!v.qui || !v.role) return message("fq-msg", "Choisis l'employé et le rôle.");
+    c = { geste: "ajouter", employe_id: Number(v.qui), role_id: Number(v.role), jour: v.jour, debut: v.de, fin: v.a };
+  }
+  btn.disabled = true;
+  try {
+    propF = (await api({ action: "g_proposer", employe_id: moi.employe_id, code, changements: [c] })).proposition; if (!feuilleOuverte()) return;
+    feuille(`<h2>Confirmer le changement</h2><div style="margin-top:12px" class="prop close">${corpsProposition(propF.detail)}</div><div><button class="btn" onclick="trancherProposition(${Number(propF.id)},true,this)">${texteConfirmer(propF.detail)}</button><button class="btn gris" onclick="dessinerFeuilleQuart()">Revenir</button></div>`);
+  } catch (e) { message("fq-msg", e.message); btn.disabled = false; }
+}
+// La journée, vue par la gérance : chaque quart se touche pour le changer.
+function journeeGerance(cle, ajouter) {
+  const qs = [...quartsVus.values()].filter((q) => ymd(new Date(q.debut)) === cle).sort((a, b) => a.debut < b.debut ? -1 : 1);
+  return (qs.length ? ["cuisine", "service", "autre"].map((s) => { const l = qs.filter((q) => secteur(q.departement || q.role) === s);
+    return l.length ? `<div class="poste ${s}"><div class="aide" style="margin:6px 0 0;color:var(--${s === "autre" ? "gris" : s});font-weight:650">${NOM_SECTEUR[s]}</div>` + l.map((q) => { const fini = new Date(q.fin) <= new Date();
+      return `<${fini ? "div" : "button"} class="pers${fini ? "" : " geste"}"${fini ? "" : ` onclick="feuilleQuart('${cle}',${Number(q.quart_id)})"`}><div><b>${echapper(q.prenom)}</b><span>${hc(q.debut)} à ${hc(q.fin)}</span></div>${fini ? "" : "<em>Modifier</em>"}</${fini ? "div" : "button"}>`; }).join("") + `</div>` : ""; }).join("") : `<div class="carte">Personne à l'horaire.</div>`) +
+    (ajouter && cle >= auj() ? `<button class="btn gris" onclick="feuilleQuart('${cle}')">Ajouter un quart</button>` : "");
+}
+// Textes de la conversation : la gérance parle à son adjoint, l'équipe parle à Émery et à la gérance.
+function adapterFil() {
+  $("p-gerance-fil").dataset.titre = gerant ? "Émery" : "Émery et la gérance";
+  $("m-aide").textContent = gerant ? "Ton adjoint voit l'équipe, les poinçons, l'horaire, les ventes et les demandes. Rien ne change sans ta confirmation." : "Émery, l'IA de MRE, te répond tout de suite. Alexandre voit tout.";
+  $("m-texte").placeholder = gerant ? "Demande à Émery" : "Écris ton message";
 }
 // ---- Disponibilités et congés (17 déc. 2026) ----
 const JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
@@ -933,14 +1041,14 @@ function dessinerPlus() {
 
 // ---- démarrage de l'employé : tout se charge en parallèle, l'horaire gardé s'affiche tout de suite ----
 async function accueil() {
-  gerant = false; aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null; pourboires = null; iPourb = 0;
+  gerant = false; propositions = []; quartF = propF = null; adapterFil(); aApprouver = 0; etatData = null; echanges = null; annoncesData = null; courrier = null; convs = []; convNonLus = 0; quartsVus = new Map(); paie = null; mesPoincons = null; pourboires = null; iPourb = 0;
   const g = !POSTE && lire("mre_horaire"); if (g && g.id === moi.employe_id) g.quarts.forEach((q) => quartsVus.set(q.quart_id, q));
-  debutSemaine = dimanche(auj()); jourChoisi = auj(); message("poincon-msg", ""); $("guide-position").innerHTML = "";
+  debutSemaine = dimanche(auj()); jourChoisi = auj(); vueHoraire("mien"); message("poincon-msg", ""); $("guide-position").innerHTML = "";
   voir("v-accueil"); aller("accueil"); dessinerAccueil(); dessinerHoraire();
   rafraichirEtat(); chargerHoraire(); chargerMessages(); chargerEchanges(); chargerEquipe(true); chargerDispos(); chargerPaie(); chargerPoincons(); chargerPourboires();
   await chargerAnnonces();
   if (EST_IPHONE && !EN_APPLI && !notifOuvertes()) poserManifeste("manifest.json");
-  if (gerant) { chargerGerance(); chargerCorrections(); chargerRecos(); chargerHoraireG(); }
+  if (gerant) { adapterFil(); vueHoraire("tous"); dessinerAccueil(); dessinerConvs(); chargerPropositions(); chargerGerance(); chargerCorrections(); chargerRecos(); chargerHoraireG(); }
   if (notifVoulue) { const o = notifVoulue; notifVoulue = null; allerNotif(o); }
 }
 async function rafraichirEtat() {
@@ -1052,7 +1160,7 @@ function dessinerHoraire() {
   $("h-sem").textContent = `${jourCourt(debutSemaine)} au ${jourCourt(decaler(debutSemaine, 6))}`;
   $("h-jours7").innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => { const c = decaler(debutSemaine, i), d = new Date(c + "T12:00:00");
     return `<button class="${c === jourChoisi ? "actif" : ""}${monBloc(c) ? " mien" : ""}" onclick="jourChoisi='${c}';dessinerHoraire()" aria-label="${grandJour(c)}${monBloc(c) ? ", tu travailles" : ""}">${JOURS[i].replace(".", "")}<b>${d.getDate()}</b></button>`; }).join("");
-  $("h-jour").innerHTML = `<h2 class="maj">${jourRelatif(jourChoisi)}</h2>` + equipeDuJour(jourChoisi);
+  $("h-jour").innerHTML = `<h2 class="maj">${jourRelatif(jourChoisi)}</h2>` + (gerant ? journeeGerance(jourChoisi, true) : equipeDuJour(jourChoisi));
 }
 function equipeDuJour(cle) {
   const tous = duJour(cle); if (!tous.length) return `<div class="carte">Personne à l'horaire.</div>`;
@@ -1112,7 +1220,7 @@ function dessinerAccueil() {
   offresPourMoi().forEach((o) => h += carteOffre(o));
   $("a-faire").innerHTML = h;
   const a = auj(), eq = duJour(a);
-  $("ac-equipe").innerHTML = eq.length ? `<h2>À l'horaire aujourd'hui</h2>` + equipeDuJour(a) : "";
+  $("ac-equipe").innerHTML = eq.length ? `<h2>À l'horaire aujourd'hui</h2>` + (gerant ? journeeGerance(a) : equipeDuJour(a)) : "";
   const js = mesJoursAVenir().filter((c) => c !== a).slice(0, 3);
   $("ac-quarts").innerHTML = js.length ? `<h2>Mes prochains quarts</h2>${js.map(rangeeQuart).join("")}<button class="lien" onclick="aller('horaire')">Voir tout mon horaire</button>` : "";
   const d = an.filter((x) => !(x.importante && !x.lu))[0];
@@ -1146,19 +1254,19 @@ function afficherMessages() {
   }).join("");
   const fil = courrier.messages.filter((m) => !(m.de !== "employe" && att.has(m.v))), vus = filComplet ? fil : fil.slice(-12);
   $("m-plus").classList.toggle("cache", filComplet || fil.length <= 12);
-  $("m-fil").innerHTML = vus.length ? vus.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}">${m.de === "employe" ? "" : `<span class="auteur">${m.de === "agent" ? "Émery, l'IA de MRE" : "Gérance"}</span>`}${echapper(m.texte)}<small>${quand(m.le)}</small></div>`).join("") : `<p class="aide">Pose ta question ici : un poinçon oublié, un congé, un problème.</p>`;
+  $("m-fil").innerHTML = vus.length ? vus.map((m) => `<div class="bulle ${m.de === "employe" ? "moi" : "eux"}">${m.de === "employe" ? "" : `<span class="auteur">${m.de === "agent" ? (gerant ? "Émery" : "Émery, l'IA de MRE") : gerant ? "Avis de l'appli" : "Gérance"}</span>`}${echapper(m.texte)}<small>${quand(m.le)}</small></div>` + (gerant ? propositions.filter((p) => p.message_id === m.id).map(carteProposition).join("") : "")).join("") : `<p class="aide">${gerant ? "Demande à Émery qui travaille, ce qu'il pense d'une idée, ou un changement d'horaire." : "Pose ta question ici : un poinçon oublié, un congé, un problème."}</p>`;
   dessinerConvs(); dessinerNav();
 }
 async function envoyerMessage() {
   const t = $("m-texte").value.trim(); if (!t) return; const b = $("m-envoyer"); b.disabled = true;
-  $("m-fil").insertAdjacentHTML("beforeend", `<div class="bulle moi">${echapper(t)}<small>Envoi, Émery répond…</small></div>`); $("m-texte").value = ""; window.scrollTo(0, document.body.scrollHeight);
-  try { await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t }); await chargerMessages(); }
+  $("m-fil").insertAdjacentHTML("beforeend", `<div class="bulle moi">${echapper(t)}<small>${gerant ? "Émery regarde ça, un instant…" : "Envoi, Émery répond…"}</small></div>`); $("m-texte").value = ""; window.scrollTo(0, document.body.scrollHeight);
+  try { await api({ action: "message_envoyer", employe_id: moi.employe_id, code, texte: t }); if (gerant) await chargerPropositions(); await chargerMessages(); }
   catch (e) { $("m-texte").value = t; afficherMessages(); toast(e.message); } finally { b.disabled = false; window.scrollTo(0, document.body.scrollHeight); }
 }
 function dessinerConvs() {
   const r = (av, titre, sous, n, geste) => `<button class="rangee" onclick="${geste}"><span class="avatar">${av}</span><span class="txt"><b>${titre}</b><small>${sous}</small></span>${n ? `<span class="pastille">${n}</span>` : svg("fl", "fl")}</button>`;
   const d = courrier && courrier.messages[courrier.messages.length - 1];
-  $("e-liste").innerHTML = r("MRE", "Émery et la gérance", d ? echapper(d.texte) : "Une question ? Émery répond tout de suite", courrier ? Number(courrier.non_lus || 0) : 0, "ouvrir('p-gerance-fil')") +
+  $("e-liste").innerHTML = r("MRE", gerant ? "Émery" : "Émery et la gérance", d ? echapper(d.texte) : "Une question ? Émery répond tout de suite", courrier ? Number(courrier.non_lus || 0) : 0, "ouvrir('p-gerance-fil')") +
     convs.map((c) => r(c.genre === "equipe" ? svg("equipe").replace("<svg", '<svg style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9"') : echapper(initiales(c.titre)), c.genre === "equipe" ? "Toute l'équipe" : echapper(c.titre), c.dernier ? echapper(c.dernier) : "Aucun message", Number(c.non_lus || 0), `ouvrirConv(${c.id})`)).join("");
 }
 async function chargerEquipe(silence) {
