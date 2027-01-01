@@ -32,7 +32,8 @@ main{flex:1;min-height:0;display:grid;gap:8px;padding:8px;grid-template-columns:
 .som{background:#f4f2ec;padding:8px 10px;overflow:auto;flex:none;width:190px;font-size:14px}.bas .som{width:auto;max-height:118px;display:flex;flex-wrap:wrap;gap:4px 16px;order:2}.som h3{margin:0 0 6px;font-size:14px}.bas .som h3{width:100%;margin:0}.som div{display:flex;gap:6px;padding:2px 0}.som .s{padding-left:14px;color:#3f4641}.som b{min-width:20px;text-align:right}
 dialog{border:0;border-radius:14px;padding:16px;width:min(440px,92vw);max-height:84vh}dialog::backdrop{background:#0008}dialog h2{margin:0 0 10px;font-size:19px}dialog .l{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--ligne);background:none;padding:12px 4px;text-align:left;min-height:48px}dialog .f{width:100%;border:0;background:#ece9e1;border-radius:10px;padding:12px;margin-top:10px}
 #porte{margin:auto;background:#fff;border-radius:16px;padding:24px;width:min(380px,92vw)}#porte h2{margin:0 0 6px}#porte label{display:block;margin:12px 0 4px;color:var(--gris);font-size:15px}#porte input,#porte select{width:100%;padding:12px;border:1px solid #cfcabd;border-radius:10px;min-height:48px;background:#fff}#porte button{width:100%;border:0;background:var(--action);color:#fff;border-radius:10px;padding:13px;margin-top:14px;font-weight:650}#porte p{margin:8px 0;color:var(--gris)}#porte .e{color:var(--rouge)}
-.tab header,.tab #piste{display:none}.tab main{padding:0}.tab .ecran{flex-direction:row;border-radius:0;background:var(--fond)}.tab .liste{padding:10px 10px 10px 2px}
+#lier{margin:auto;text-align:center;background:#fff;border-radius:16px;padding:32px 48px}#lier h2{margin:0 0 12px;font-size:28px}#lier p{margin:0;font-size:18px}#lier b{font-size:84px;letter-spacing:.08em;line-height:1.2}#lier .e{color:var(--rouge)}
+.tab header,.tab #piste,.tab #porte{display:none}.tab main{padding:0}.tab .ecran{flex-direction:row;border-radius:0;background:var(--fond)}.tab .liste{padding:10px 10px 10px 2px}
 .rail{flex:none;width:104px;margin:10px;background:#fff;border-radius:12px;display:flex;flex-direction:column;gap:4px;padding:8px 6px;font-size:14px;text-align:center}.rail div{padding:8px 2px}.rail .nb{width:48px;height:48px;border-radius:50%;background:#e3e2e8;margin:0 auto 4px;line-height:48px!important}.rail div,.rail button{text-transform:uppercase;font-size:13px;font-weight:700}.rail b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.rail button{border:0;background:#ece9e1;border-radius:10px;min-height:54px;font-weight:600;font-size:14px;padding:4px}.rail .cx{color:#175c36;font-weight:600}.rail .cx.mal{background:var(--rouge);color:#fff;border-radius:8px}.rail .hr{margin-top:auto;font-size:17px;font-weight:700}
 .tab{--fond:#e3e2e8;--carte:#faf9fe}.tab .un .t{width:312px}.tab .un .t.l2{width:624px}.tab .un .t.l3{width:936px}.tab .h b{font-size:27px}.tab .h time{font-size:23px}.tab .h small{font-size:16px}.tab .h .x{font-size:26px}.tab .ty{font-size:18px;padding:5px;gap:5px;border:0}.tab .ty button{width:100px;min-height:48px;font-size:22px;border-radius:9px}.tab .ty span{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:#fff;text-shadow:0 0 2px #7a1b8f}.tab .ty span small{display:none}.tab .i{border:0}.tab .t{box-shadow:0 1px 3px #0003}.tab .i strong{font-size:21px!important}.tab .i .m{font-size:20px}.tab .q{font-size:19px;line-height:26px;min-width:28px}.tab .i .m{padding-left:46px}
 .cl.non{background:var(--rouge)!important;color:#fff;border-color:transparent}
@@ -49,6 +50,7 @@ dialog{border:0;border-radius:14px;padding:16px;width:min(440px,92vw);max-height
 <div id="piste"><input type="range" id="curseur" aria-label="Heure de la journée rejouée"></div>
 <main id="ecrans"></main>
 <form id="porte" class="cache"><h2>Écrans de cuisine</h2><p>Réservé à la gérance. C'est le même code que dans l'appli.</p><label for="qui">Ton nom</label><select id="qui"></select><label for="code">Ton code</label><input id="code" type="password" inputmode="numeric" autocomplete="off" maxlength="6"><button>Entrer</button><p class="e" id="p-err" role="alert"></p></form>
+<div id="lier" class="cache"><h2></h2><p>Numéro de cette tablette</p><b></b><p class="e" role="alert"></p></div>
 <dialog id="d"></dialog>
 <script>
 const JOURNEE = null;
@@ -159,11 +161,16 @@ async function suivre() {
       const js = [{ jour: jourDirect }, ...(d.jours || []).filter((x) => x.jour !== jourDirect)]; $("jour").innerHTML = js.map((x, k) => `<option value="${x.jour}"${x.jour === jour ? " selected" : ""}>${k ? "Rejouer " + E(jourFr(x.jour)) : "En direct"}</option>`).join(""); $("jour").classList.remove("cache");
       if (jour === jourDirect) { montrerLecture(false); T = (Date.now() + ecart - minuit0) / 1000; if (POSTE && mode !== "moi") { mode = "moi"; prendreMain(); } } else { montrerLecture(true); rejouer(); T = t0; } structure(); dessiner(); }
     else if (jour === jourDirect && Date.now() + ecart - minuit0 > 28 * 3600e3) { location.reload(); return; }
-  } catch (e) { panne++; if (e.refus && /Session/.test(e.message)) { garder("mre_cuisine", null); jeton = null; porte(); return; } dessiner(); }
+  } catch (e) { panne++; if (e.refus && /Session/.test(e.message)) { if (POSTE) { garder(CLE, null); jeton = null; lier(); return; } garder("mre_cuisine", null); jeton = null; porte(); return; } dessiner(); }
   clearTimeout(suivre.m); if (jour === jourDirect) suivre.m = setTimeout(suivre, document.hidden ? 15000 : 2500);
 }
 $("jour").onchange = (e) => { clearTimeout(suivre.m); if (e.target.value === jourDirect) jour = jourDirect; else jour = e.target.value; maj = null; mode = "resto"; $("s-mode").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "resto")); suivre(); };
 document.addEventListener("visibilitychange", () => { if (DIRECT && jeton && !document.hidden && jour === jourDirect) suivre(); });
+// Tablette fixe : elle montre un numéro et attend que la gérance l'autorise.
+const CLE = "mre_tablette_" + POSTE;
+async function lier() { const z = $("lier"); z.classList.remove("cache"); $("ecrans").classList.add("cache"); z.querySelector("h2").textContent = "Écran " + POSTE; let j = lire(CLE); if (!j) { j = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join(""); garder(CLE, j); }
+  try { const d = await api({ action: "tablette", jeton: j, ecran: POSTE }); z.querySelector(".e").textContent = d.refuse ? "Tablette refusée." : ""; if (d.ok) { z.classList.add("cache"); $("ecrans").classList.remove("cache"); jeton = j; jour = jourDirect = maj = null; return suivre(); } z.querySelector("b").textContent = d.numero || "--"; } catch (e) { z.querySelector(".e").textContent = e.refus ? e.message : "Pas de connexion. Je réessaie."; }
+  setTimeout(lier, 3000); }
 async function entrer(id, code) { jeton = (await api({ action: "entrer", employe_id: id, code })).jeton; garder("mre_cuisine", jeton); $("porte").classList.add("cache"); document.querySelector("header").classList.remove("cache"); $("ecrans").classList.remove("cache"); jour = jourDirect = maj = null; suivre(); }
 async function porte() {
   const m = lire("mre_moi"), c = lire("mre_code"); if (m && c && !porte.fait) { porte.fait = 1; try { return await entrer(m.employe_id, c); } catch (e) { $("p-err").textContent = /gérance/.test(e.message) ? e.message : ""; } }
@@ -171,6 +178,6 @@ async function porte() {
   try { const l = (await api({ action: "employes" }, "")).employes; $("qui").innerHTML = l.map((x) => `<option value="${x.employe_id}">${E(x.prenom)} ${E(x.initiale || "")}</option>`).join(""); } catch (e) { $("p-err").textContent = "Pas de connexion Internet. Réessaie."; }
 }
 $("porte").onsubmit = async (e) => { e.preventDefault(); $("p-err").textContent = ""; try { await entrer(+$("qui").value, $("code").value); } catch (x) { $("p-err").textContent = x.message; } $("code").value = ""; };
-if (POSTE) document.body.classList.add("tab"); if (DIRECT) { $("s-source").classList.remove("cache"); montrerLecture(false); jeton = lire("mre_cuisine"); jeton ? suivre() : porte(); } else { charger(lireJournee(JOURNEE)); rejouer(); T = sec("10:41:30"); structure(); dessiner(); }
+if (POSTE) document.body.classList.add("tab"); if (DIRECT) { $("s-source").classList.remove("cache"); montrerLecture(false); if (POSTE) lier(); else { jeton = lire("mre_cuisine"); jeton ? suivre() : porte(); } } else { charger(lireJournee(JOURNEE)); rejouer(); T = sec("10:41:30"); structure(); dessiner(); }
 requestAnimationFrame((m) => { dernier = m; boucle(m); });
 </script></body></html>
